@@ -1,0 +1,11 @@
+# Echte Einstellungen (Sensor-IDs, Token) – nur auf dem Server und lokal
+config.php
+
+# Gesammelte Messwerte – entstehen auf dem Server, gehören nicht ins Repository
+data/*.sqlite
+data/*.sqlite-*
+data/*.db
+
+# System
+.DS_Store
+Thumbs.db

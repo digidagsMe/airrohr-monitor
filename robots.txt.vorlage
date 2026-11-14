@@ -1,0 +1,21 @@
+# ---------------------------------------------------------------------
+# VORLAGE – nicht so hochladen!
+#
+# Diese Datei gehoert in das WURZELVERZEICHNIS deiner Domain als
+# "robots.txt", also unter https://deine-domain.de/robots.txt
+# und NICHT in den Ordner airrohr-monitor.
+#
+# Hast du dort bereits eine robots.txt, ergaenze nur die Sitemap-Zeile.
+# Ersetze "deine-domain.de" durch deine echte Adresse.
+# ---------------------------------------------------------------------
+
+User-agent: *
+Allow: /
+
+# Technische Endpunkte gehoeren nicht in den Suchindex
+Disallow: /airrohr-monitor/collect.php
+Disallow: /airrohr-monitor/diag.php
+Disallow: /airrohr-monitor/reset.php
+Disallow: /airrohr-monitor/data/
+
+Sitemap: https://deine-domain.de/airrohr-monitor/sitemap.php
