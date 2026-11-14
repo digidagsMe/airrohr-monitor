@@ -1126,6 +1126,16 @@ if ($ssrWhen !== null) {
     });
   }
 
+  // Fuegt in jeder Ausfall-Luecke einen Leerpunkt ein, damit die Linie
+  // dort abbricht statt die Luecke gerade zu ueberbruecken
+  // (wie bei den Feinstaub-Linien in load()).
+  function breakAtOutages(arr) {
+    (outages || []).forEach(function (o) {
+      arr.push({ x: (o.from + o.to) / 2 * 1000, y: null });
+    });
+    arr.sort(function (p, q) { return p.x - q.x; });
+  }
+
   function renderClimate(d) {
     var st = d.status || {};
     var cl = st.climate;
@@ -1157,6 +1167,8 @@ if ($ssrWhen !== null) {
       t.push({ x: x, y: r[1] });
       h.push({ x: x, y: r[2] });
     });
+    breakAtOutages(t);
+    breakAtOutages(h);
     climChart.data.datasets[0].data = t;
     climChart.data.datasets[1].data = h;
     // Zeitachse vom Feinstaub-Diagramm übernehmen, nicht neu setzen –
@@ -1281,6 +1293,7 @@ if ($ssrWhen !== null) {
         (d.climate || []).forEach(function (r) {
           hum.push({ x: r[0] * 1000, y: r[2] });
         });
+        breakAtOutages(hum);
 
         chart.data.datasets[0].data = a;
         chart.data.datasets[1].data = b;
