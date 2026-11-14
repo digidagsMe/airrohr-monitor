@@ -85,6 +85,32 @@ Hast du versehentlich fremde Daten gesammelt, leere die Datenbank mit
 
 ---
 
+## Pflege über GitHub
+
+Änderungen werden im Repository gemacht. Bei jedem Push auf `main` lädt
+die GitHub Action `.github/workflows/deploy.yml` die geänderten Dateien
+per FTPS auf den Webspace. `config.php` und die Datenbank in `data/`
+werden dabei nie hochgeladen oder überschrieben – sie existieren nur auf
+dem Server.
+
+Einrichtung einmalig:
+
+1. Im KAS einen eigenen FTP-Benutzer anlegen, der nur auf den Ordner
+   `airrohr-monitor` zugreifen darf.
+2. Im Repository unter *Settings → Secrets and variables → Actions* die
+   Secrets `FTP_SERVER`, `FTP_USERNAME`, `FTP_PASSWORD` und
+   `FTP_SERVER_DIR` (beim eigenen FTP-Benutzer: `./`) anlegen.
+3. Unter *Actions → Deploy zu ALL-INKL → Run workflow* einen Probelauf
+   starten (*dry run* ist vorausgewählt) und im Protokoll prüfen, welche
+   Dateien hochgeladen würden.
+4. Passt alles, den Workflow einmal ohne *dry run* ausführen. Danach
+   genügt ein Push.
+
+Die Action legt im Zielordner die Datei `.ftp-deploy-sync-state.json` an.
+Darüber erkennt sie, was sich geändert hat – nicht löschen.
+
+---
+
 ## Datensammlung einrichten
 
 Ohne regelmäßigen Auslöser sammelt der Monitor nur, wenn jemand das

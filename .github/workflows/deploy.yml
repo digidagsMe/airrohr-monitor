@@ -1,0 +1,57 @@
+# Lädt bei jedem Push auf main die geänderten Dateien per FTPS zu ALL-INKL.
+#
+# Benötigte Repository-Secrets (Settings -> Secrets and variables -> Actions):
+#   FTP_SERVER      z. B. w0123456.kasserver.com
+#   FTP_USERNAME    FTP-Benutzer aus dem KAS
+#   FTP_PASSWORD    dessen Passwort
+#   FTP_SERVER_DIR  Zielordner auf dem FTP-Server, mit "/" am Ende.
+#                   Bei einem eigenen FTP-Benutzer, der nur auf den Ordner
+#                   airrohr-monitor zugreifen darf: ./
+#
+# Nie hochgeladen bzw. angefasst werden config.php und die Datenbank in data/.
+# Die Action löscht auf dem Server nur Dateien, die sie selbst hochgeladen
+# hat und die danach aus dem Repository entfernt wurden.
+
+name: Deploy zu ALL-INKL
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Nur anzeigen, was hochgeladen würde (nichts ändern)"
+        type: boolean
+        default: true
+
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Code holen
+        uses: actions/checkout@v4
+
+      - name: Per FTPS synchronisieren
+        uses: SamKirkland/FTP-Deploy-Action@v4.3.5
+        with:
+          server: ${{ secrets.FTP_SERVER }}
+          username: ${{ secrets.FTP_USERNAME }}
+          password: ${{ secrets.FTP_PASSWORD }}
+          server-dir: ${{ secrets.FTP_SERVER_DIR }}
+          protocol: ftps
+          dry-run: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run }}
+          exclude: |
+            **/.git*
+            **/.git*/**
+            .github/**
+            README.md
+            config.example.php
+            robots.txt.vorlage
+            config.php
+            data/*.sqlite
+            data/*.sqlite-*
+            data/*.db
