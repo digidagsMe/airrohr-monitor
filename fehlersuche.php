@@ -205,7 +205,10 @@ am_page_start([
   <h3 id="ausfall-herbst">4. Sieben Wochen Funkstille im Herbst</h3>
 
   <p>Am 10. September 2026 fiel der Feinstaubsensor aus, die Station sendete
-  keine Messwerte mehr. Am 2. November wurde er durch einen neuen ersetzt.
+  keine Messwerte mehr. Kurz davor meldete er noch 999,9 µg/m³ für PM2.5 – den
+  höchsten Wert, den er laut Datenblatt überhaupt anzeigen kann. Ein solcher
+  Wert ist kein Messwert, sondern ein Warnsignal. Am 2. November wurde der
+  Sensor durch einen neuen ersetzt.
   Warum der alte Sensor ausgefallen ist, wissen wir nicht sicher. Der neue
   Sensor half aber, den Fehler aus Fall 3 zu finden.</p>
 

@@ -134,6 +134,10 @@ function am_alert_check(): ?string
 
     if ($st['last_ts'] === null) {
         $state = 'nodata';
+    } elseif (!$st['online'] && $st['last_poll_ok'] === false) {
+        // Nicht die Station, sondern die Abfrage bei Sensor.Community
+        // schlaegt fehl - das ist ein eigener Zustand.
+        $state = 'source';
     } elseif (!$st['online']) {
         $state = 'offline';
     } else {
@@ -151,6 +155,15 @@ function am_alert_check(): ?string
     $mins = static function (?int $s): string {
         return $s === null ? '?' : (string) intdiv($s, 60);
     };
+
+    if ($state === 'source') {
+        return "Sensor.Community ist nicht erreichbar.\n\n"
+            . 'Der Monitor kann seit ' . $mins($st['age_seconds']) . ' Minuten keine Messwerte abholen. '
+            . "Die Station selbst sendet vermutlich weiter; fehlende Werte lassen sich spaeter "
+            . "mit import_archive.php aus dem Archiv nachtragen.\n\n"
+            . 'Letzter Messwert: ' . date('d.m.Y H:i', (int) $st['last_ts']) . "\n"
+            . 'Fehler: ' . ($st['last_poll_note'] ?? '?') . "\n";
+    }
 
     if ($state === 'offline') {
         return "Die Feinstaub-Station meldet sich nicht mehr.\n\n"
@@ -587,6 +600,14 @@ function am_stale_threshold(): int
     // 25 % Luft ueber dem Normalbetrieb, aber immer unterhalb der
     // Ausfallschwelle - sonst waere die Vorwarnung sinnlos.
     return (int) min($normal * 1.25, $outage * 0.75);
+}
+
+/** Datum mit deutschem Monatsnamen, z. B. "6. Dezember 2026" */
+function am_date_de(int $ts): string
+{
+    $m = ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli',
+          'August', 'September', 'Oktober', 'November', 'Dezember'];
+    return date('j', $ts) . '. ' . $m[(int) date('n', $ts) - 1] . ' ' . date('Y', $ts);
 }
 
 /**

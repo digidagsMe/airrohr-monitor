@@ -257,7 +257,7 @@ am_page_start([
 
 <?php if ($ssrPm25 !== null || $ssrPm10 !== null): ?>
   <p class="ssr-summary">
-    Zuletzt gemessen<?= $ssrWhen !== null ? ' am ' . $e(date('j. F Y', $ssrWhen))
+    Zuletzt gemessen<?= $ssrWhen !== null ? ' am ' . $e(am_date_de($ssrWhen))
       . ' um ' . $e(date('H:i', $ssrWhen)) . ' Uhr' : '' ?><?= $place !== ''
       ? ' in ' . $e($place) : '' ?>:
     <strong>PM2.5 <?= $e($ssrPm25 ?? '–') ?> µg/m³</strong> und
@@ -288,6 +288,7 @@ am_page_start([
   <div id="thin" class="banner b-warn" style="display:none"></div>
 
   <div class="chartbox"><canvas id="chart"></canvas></div>
+  <div id="clipNote" class="hint" style="display:none"></div>
 
   <div class="navrow">
     <button class="rng nav" id="panStart" title="Zum Anfang">&#9198;</button>
@@ -536,6 +537,22 @@ am_page_start([
       ctx.font = '11px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
       ctx.textBaseline = 'middle';
 
+      // Beschriftungen in Zeilen verteilen, damit sie sich nicht überlappen
+      var rows = [-1e9, -1e9, -1e9];
+      function label(text, px, color) {
+        var w = ctx.measureText(text).width;
+        var lx = px + 4;
+        if (lx + w > area.right - 2) lx = Math.max(area.left + 2, px - 4 - w);
+        for (var r = 0; r < rows.length; r++) {
+          if (lx > rows[r] + 6) {
+            rows[r] = lx + w;
+            ctx.fillStyle = color;
+            ctx.fillText(text, lx, area.top + 26 + r * 14);
+            return;
+          }
+        }
+      }
+
       var locIdx = 0;
       phases.forEach(function (p) {
         var x1 = x.getPixelForValue(p.from * 1000);
@@ -561,13 +578,9 @@ am_page_start([
           ctx.lineTo(x1, area.bottom);
           ctx.stroke();
           ctx.setLineDash([]);
-          ctx.fillStyle = v('--ink');
-          ctx.fillText(p.label, x1 + 4, area.top + 26);
+          label(p.label, x1, v('--ink'));
         } else if (p.type === 'invalid' || p.type === 'outage') {
-          if (cx2 - cx1 > 70) {
-            ctx.fillStyle = v('--muted');
-            ctx.fillText(p.label, cx1 + 6, area.top + 26);
-          }
+          if (cx2 - cx1 > 70) label(p.label, cx1 + 2, v('--muted'));
         }
       });
       ctx.restore();
@@ -810,6 +823,11 @@ am_page_start([
     if (s.last_ts === null) {
       sv.innerHTML = '<span class="dot bg-bad"></span>keine Daten';
       sm.textContent = 'Es wurden noch keine Messwerte gespeichert.';
+    } else if (!s.online && s.last_poll_ok === false) {
+      // Die Abfrage selbst schlägt fehl: Ob die Station sendet, ist offen.
+      sv.innerHTML = '<span class="dot bg-warn"></span>unklar';
+      sm.textContent = 'Sensor.Community nicht erreichbar – letzter Wert ' +
+                       fmtTime(s.last_ts) + '. Die Station sendet vermutlich weiter.';
     } else if (!s.online) {
       sv.innerHTML = '<span class="dot bg-bad"></span>offline';
       sm.textContent = 'seit ' + fmtDuration(s.age_seconds) +
@@ -1143,6 +1161,26 @@ am_page_start([
 
         chart.data.datasets[0].data = a;
         chart.data.datasets[1].data = b;
+
+        // Die y-Achse richtet sich nach den gültigen Werten. Ungültige
+        // Spitzen (z. B. 1999,9 µg/m³ kurz vor dem Sensorausfall) würden die
+        // Kurve sonst zu einem Strich am Boden zusammendrücken.
+        var maxAll = 0, maxValid = 0;
+        a.concat(b).forEach(function (pt) {
+          if (pt.y == null) return;
+          if (pt.y > maxAll) maxAll = pt.y;
+          if (!invalidAt(pt.x) && pt.y > maxValid) maxValid = pt.y;
+        });
+        var clip = maxValid > 0 && maxAll > maxValid * 1.3;
+        chart.options.scales.y.max = clip ? Math.ceil(maxValid * 1.2 / 10) * 10 : undefined;
+        var clipNote = document.getElementById('clipNote');
+        if (clipNote) {
+          clipNote.style.display = clip ? 'block' : 'none';
+          clipNote.textContent = clip
+            ? 'Die Skala ist auf die gültigen Messwerte zugeschnitten. Ungültige Werte reichen '
+              + 'bis ' + Math.round(maxAll) + ' µg/m³ und sind oben abgeschnitten.'
+            : '';
+        }
         if (chart.data.datasets[2]) {
           chart.data.datasets[2].data = hum;
         }
