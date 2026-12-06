@@ -105,6 +105,33 @@ am_page_start([
     </tbody>
   </table>
 
+  <h3 id="kosten">Was kostet so eine Station?</h3>
+
+  <p>Eine grobe Schätzung für unsere Station (Stand Dezember 2026, Preise
+  schwanken je nach Händler):</p>
+
+  <table>
+    <thead><tr><th>Teil</th><th style="text-align:right">ca. Preis</th></tr></thead>
+    <tbody>
+      <tr><td>Feinstaubsensor SDS011</td><td style="text-align:right">30–40 €</td></tr>
+      <tr><td>NodeMCU mit ESP8266</td><td style="text-align:right">5–10 €</td></tr>
+      <tr><td>BME280</td><td style="text-align:right">5–10 €</td></tr>
+      <tr><td>Gehäuse mit Kabelverschraubungen</td><td style="text-align:right">10–20 €</td></tr>
+      <tr><td>Ansaugschlauch, Kabel, Kleinteile</td><td style="text-align:right">5–10 €</td></tr>
+      <tr><td>USB-Netzteil mit zwei Anschlüssen (Station und Router)</td><td style="text-align:right">10–15 €</td></tr>
+      <tr><td>LTE-Router Mercusys MT110</td><td style="text-align:right">33–40 €</td></tr>
+      <tr><td>1NCE IoT-SIM (500 MB für 10 Jahre)</td><td style="text-align:right">15–20 €</td></tr>
+      <tr><th>Summe</th><th style="text-align:right">ca. 115–165 €</th></tr>
+    </tbody>
+  </table>
+
+  <p>Gut ein Drittel davon entfällt auf Router und SIM-Karte – sie sind nur
+  nötig, weil am Standort kein WLAN zur Verfügung steht. Wo es WLAN gibt, kommt
+  man deutlich günstiger weg. Nicht eingerechnet ist der zweite Feinstaubsensor,
+  den wir im November 2026 nach dem
+  <a href="<?= h(am_link('fehlersuche', 'ausfall-herbst')) ?>">Ausfall im Herbst</a>
+  einbauen mussten.</p>
+
   <h3>Verkabelung</h3>
 
   <p>Der SDS011 hängt an den Anschlüssen <code>D1</code> und <code>D2</code> des
