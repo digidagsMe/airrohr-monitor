@@ -315,6 +315,7 @@ am_page_start([
   <div class="legend">
     <span><i style="background:var(--pm25)"></i>PM2.5</span>
     <span><i style="background:var(--pm10)"></i>PM10</span>
+    <span><i style="background:repeating-linear-gradient(90deg,var(--pm25) 0 5px,transparent 5px 8px);height:3px;vertical-align:3px"></i>WHO-Richtwerte (Tagesmittel) – <a href="<?= h(am_link('feinstaub', 'grenzwerte')) ?>">mehr</a></span>
     <span><i style="background:rgba(217,72,15,.28)"></i>Station lieferte keine Daten</span>
     <span><i style="background:rgba(232,161,58,.32)"></i>Sensor.Community gestört</span>
     <span><i style="background:rgba(120,120,120,.28)"></i>Monitor lief nicht (unklar)</span>
@@ -330,6 +331,10 @@ am_page_start([
     ← und → (Pos1 und Ende springen an den Rand) – oder mit gedrückter
     Maustaste ziehen.
     Die Seite aktualisiert sich automatisch jede Minute.
+    <br>Die gestrichelten Linien zeigen die WHO-Richtwerte für das Tagesmittel
+    (PM2.5: <?= (float) $cfg['limits']['pm25']['good'] ?> µg/m³,
+    PM10: <?= (float) $cfg['limits']['pm10']['good'] ?> µg/m³). Einzelne Messwerte
+    dürfen kurz darüber liegen – entscheidend ist der Durchschnitt über den Tag.
   </div>
 
 <?php if (am_has_climate()): ?>
@@ -428,6 +433,7 @@ am_page_start([
   var chart = null, hourChart = null, dayChart = null, climChart = null;
   var outages = [];
   var humidBands = [];
+  var limits = null;   // Richt- und Grenzwerte aus config.php
 
   var css = getComputedStyle(document.documentElement);
   function v(n) { return css.getPropertyValue(n).trim(); }
@@ -528,6 +534,49 @@ am_page_start([
     hatch = ctx.createPattern(c, 'repeat');
     return hatch;
   }
+
+  // ---- Richtwerte als waagrechte Linien ------------------------------
+  // WHO-Richtwerte für das Tagesmittel: PM2.5 15 µg/m³, PM10 45 µg/m³.
+  // Sie gelten für den Durchschnitt eines ganzen Tages, nicht für einzelne
+  // Messwerte – die Linien sind eine Orientierung, kein Alarm.
+  var limitPlugin = {
+    id: 'limitLines',
+    afterDatasetsDraw: function (c) {
+      if (!limits) return;
+      var y = c.scales.y, area = c.chartArea, ctx = c.ctx;
+      if (!y || !area) return;
+      var lines = [
+        { v: limits.pm25 && limits.pm25.good, color: v('--pm25'), text: 'Richtwert PM2.5' },
+        { v: limits.pm10 && limits.pm10.good, color: v('--pm10'), text: 'Richtwert PM10' }
+      ];
+      ctx.save();
+      ctx.font = '11px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
+      ctx.textBaseline = 'bottom';
+      ctx.textAlign = 'right';
+      lines.forEach(function (l) {
+        if (!l.v) return;
+        var py = y.getPixelForValue(l.v);
+        if (py < area.top || py > area.bottom) return;
+        ctx.strokeStyle = l.color;
+        ctx.globalAlpha = 0.85;
+        ctx.lineWidth = 1.5;
+        ctx.setLineDash([8, 5]);
+        ctx.beginPath();
+        ctx.moveTo(area.left, py);
+        ctx.lineTo(area.right, py);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.globalAlpha = 1;
+        var label = l.text + ' ' + String(l.v).replace('.', ',') + ' µg/m³';
+        var w = ctx.measureText(label).width;
+        ctx.fillStyle = v('--card');
+        ctx.fillRect(area.right - w - 8, py - 15, w + 6, 13);
+        ctx.fillStyle = l.color;
+        ctx.fillText(label, area.right - 4, py - 2);
+      });
+      ctx.restore();
+    }
+  };
 
   var phasePlugin = {
     id: 'phases',
@@ -823,7 +872,7 @@ am_page_start([
           }
         }
       },
-      plugins: [outagePlugin, phasePlugin]
+      plugins: [outagePlugin, phasePlugin, limitPlugin]
     });
   }
 
@@ -1147,6 +1196,7 @@ am_page_start([
 
         outages    = d.outages || [];
         humidBands = d.humid || [];
+        limits     = d.limits || null;
         phases     = d.phases || [];
 
         var a = [], b = [];
@@ -1185,7 +1235,12 @@ am_page_start([
           if (!invalidAt(pt.x) && pt.y > maxValid) maxValid = pt.y;
         });
         var clip = maxValid > 0 && maxAll > maxValid * 1.3;
-        chart.options.scales.y.max = clip ? Math.ceil(maxValid * 1.2 / 10) * 10 : undefined;
+        // Die Richtwert-Linien sollen immer sichtbar sein
+        var limitTop = limits && limits.pm10 ? limits.pm10.good * 1.15 : 0;
+        chart.options.scales.y.max = clip
+          ? Math.ceil(Math.max(maxValid * 1.2, limitTop) / 10) * 10
+          : undefined;
+        chart.options.scales.y.suggestedMax = limitTop || undefined;
         var clipNote = document.getElementById('clipNote');
         if (clipNote) {
           clipNote.style.display = clip ? 'block' : 'none';
