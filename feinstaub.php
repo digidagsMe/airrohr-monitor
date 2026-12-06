@@ -200,8 +200,11 @@ am_page_start([
   ausgewertet werden.</p>
 
   <h3>Kann ich selbst so eine Station bauen?</h3>
-  <p>Ja. Die Bauanleitung von Sensor.Community ist frei verfügbar, die Bauteile
-  kosten etwa 50 Euro, und die Grundversion lässt sich ohne Löten aufbauen. Wie
+  <p>Ja. Die Bauanleitung von Sensor.Community ist frei verfügbar, und die
+  Grundversion lässt sich ohne Löten aufbauen. Was sie kostet, hängt stark vom
+  Standort ab: Wo WLAN vorhanden ist, reichen Sensor, Mikrocontroller, Gehäuse
+  und Netzteil. Ohne WLAN – wie bei uns – kommen ein LTE-Router und eine
+  Mobilfunkkarte dazu, und das kostet deutlich mehr als die Sensoren selbst. Wie
   unsere Station aufgebaut ist, steht auf der Seite
   <a href="<?= h(am_link('aufbau')) ?>">Aufbau</a>.</p>
 
