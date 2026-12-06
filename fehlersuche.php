@@ -341,8 +341,6 @@ am_page_start([
   <a href="<?= h(am_link('aufbau')) ?>">Aufbau</a>. Was Feinstaub eigentlich ist,
   erklärt die Seite <a href="<?= h(am_link('feinstaub')) ?>">Feinstaub erklärt</a>.</p>
 
-  <p class="updated">Zuletzt aktualisiert:
-  <?= h(date('d.m.Y', max(filemtime(__FILE__), (int) @filemtime(__DIR__ . '/phasen.php')))) ?></p>
 
 </article>
 </main>

@@ -76,6 +76,11 @@ function am_page_start(array $p): void
     $title     = (string) $p['title'];
     $descr     = (string) $p['description'];
 
+    // Fuer die Fusszeile: wann wurde der Inhalt dieser Seite zuletzt
+    // geaendert, und (Startseite) wann kam der letzte Messwert?
+    $GLOBALS['am_page_updated']  = (int) ($p['updated'] ?? $p['modified'] ?? 0);
+    $GLOBALS['am_page_measured'] = isset($p['measured']) ? (int) $p['measured'] : null;
+
     // --- strukturierte Daten -----------------------------------------
     $graph = [
         [
@@ -192,6 +197,21 @@ function am_page_end(bool $close = true): void
     · <a href="<?= h($cfg['link_imprint'] ?? '#') ?>" rel="noopener">Impressum</a>
     · <a href="<?= h($cfg['link_privacy'] ?? '#') ?>" rel="noopener">Datenschutz</a>
   </p>
+<?php
+    $upd  = (int) ($GLOBALS['am_page_updated'] ?? 0);
+    $meas = $GLOBALS['am_page_measured'] ?? null;
+    if ($upd > 0 || $meas): ?>
+  <p class="small">
+<?php if ($upd > 0): ?>
+    Seite zuletzt aktualisiert:
+    <time datetime="<?= h(date('c', $upd)) ?>"><?= h(am_date_de($upd)) ?></time>
+<?php endif; ?>
+<?php if ($meas): ?>
+    <?= $upd > 0 ? '·' : '' ?> Messwerte werden alle fünf Minuten aktualisiert, zuletzt
+    <time id="footMeasured" datetime="<?= h(date('c', (int) $meas)) ?>"><?= h(date('d.m.Y, H:i', (int) $meas)) ?> Uhr</time>
+<?php endif; ?>
+  </p>
+<?php endif; ?>
   <p class="small">
     Messwerte über <a href="https://sensor.community/" rel="noopener">Sensor.Community</a>.
     Diese Station ist keine amtliche Messstelle; die Werte sind orientierende

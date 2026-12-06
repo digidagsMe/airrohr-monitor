@@ -187,7 +187,6 @@ am_page_start([
   erreichbar, oder diese Website selbst hat nicht abgefragt. Nur so lässt sich
   später sagen, wo ein Fehler wirklich lag.</p>
 
-  <p class="updated">Zuletzt aktualisiert: <?= h(date('d.m.Y', filemtime(__FILE__))) ?></p>
 
 </article>
 </main>

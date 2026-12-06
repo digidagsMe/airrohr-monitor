@@ -205,7 +205,6 @@ am_page_start([
   unsere Station aufgebaut ist, steht auf der Seite
   <a href="<?= h(am_link('aufbau')) ?>">Aufbau</a>.</p>
 
-  <p class="updated">Zuletzt aktualisiert: <?= h(date('d.m.Y', filemtime(__FILE__))) ?></p>
 
 </article>
 </main>

@@ -187,6 +187,8 @@ am_page_start([
     'description' => $descr,
     'ld'          => [$ld['@graph'][0]],
     'modified'    => $ssrWhen,
+    'updated'     => max(filemtime(__FILE__), (int) @filemtime(__DIR__ . '/phasen.php')),
+    'measured'    => $ssrWhen,
     'head'        => '<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>',
 ]);
 ?>
@@ -1230,6 +1232,15 @@ am_page_start([
         }
 
         renderStatus(d.status, d.limits);
+
+        // Zeitpunkt des letzten Messwerts auch in der Fußzeile nachführen
+        var fm = document.getElementById('footMeasured');
+        if (fm && d.status && d.status.last_ts) {
+          var lt = new Date(d.status.last_ts * 1000);
+          fm.dateTime = lt.toISOString();
+          fm.textContent = lt.toLocaleString('de-DE', { day: '2-digit', month: '2-digit',
+            year: 'numeric', hour: '2-digit', minute: '2-digit' }) + ' Uhr';
+        }
         renderClimate(d);
         renderStats(d.stats);
         renderOutages(outages);
