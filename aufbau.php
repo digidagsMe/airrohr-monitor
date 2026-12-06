@@ -73,6 +73,15 @@ am_page_start([
   <a href="https://sensor.community/de/sensors/airrohr/" rel="noopener">airRohr</a>
   von Sensor.Community, einem weltweiten Netz aus selbstgebauten Messstationen.</p>
 
+  <figure>
+    <img src="assets/img/messstation-gehaeuse.jpg" width="1600" height="1064" loading="lazy"
+      alt="Geöffnetes graues Kabelgehäuse mit NodeMCU, Feinstaubsensor SDS011 und durchsichtigem Ansaugschlauch, dahinter der schwarze LTE-Router an der Steckdosenleiste, davor ein Arbeitsblatt zu SDS011, ESP8266 und IoT-SIM"
+      style="width:100%;height:auto;border-radius:10px">
+    <figcaption>Die Station mit geöffnetem Gehäuse: innen NodeMCU und SDS011,
+    rechts der Ansaugschlauch, hinten der LTE-Router mit IoT-SIM. Davor liegt
+    ein Arbeitsblatt aus dem Unterricht.</figcaption>
+  </figure>
+
   <table>
     <thead><tr><th>Bauteil</th><th>Aufgabe</th></tr></thead>
     <tbody>

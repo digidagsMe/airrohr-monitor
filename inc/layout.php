@@ -152,7 +152,20 @@ function am_page_start(array $p): void
 <meta property="og:site_name" content="<?= h($org) ?>">
 <meta property="og:title" content="<?= h($title) ?>">
 <meta property="og:description" content="<?= h($descr) ?>">
+<?php
+    // Vorschaubild fuer soziale Netze: eigenes Foto der Station auf allen Seiten
+    $ogImg = (string) ($p['image'] ?? 'assets/img/messstation-gehaeuse.jpg');
+    if ($ogImg !== '' && !preg_match('~^https?://~', $ogImg) && $base !== '') {
+        $ogImg = $base . '/' . ltrim($ogImg, '/');
+    }
+    if (preg_match('~^https?://~', $ogImg)):
+?>
+<meta property="og:image" content="<?= h($ogImg) ?>">
+<meta property="og:image:alt" content="Feinstaub-Messstation mit geöffnetem Gehäuse und LTE-Router">
+<meta name="twitter:card" content="summary_large_image">
+<?php else: ?>
 <meta name="twitter:card" content="summary">
+<?php endif; ?>
 <meta name="twitter:title" content="<?= h($title) ?>">
 <meta name="twitter:description" content="<?= h($descr) ?>">
 <meta name="theme-color" content="#1f6feb">
