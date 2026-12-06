@@ -12,7 +12,7 @@
  *          'jetzt' = bis heute
  *   type   location  Standort der Station – farbiger Streifen oben
  *          invalid   Messwerte ungültig – schraffiert, Kurve blass
- *          outage    bekannter Ausfall mit geklärter Ursache
+ *          outage    bekannter Ausfall – Beschriftung über der Lücke
  *          event     einzelnes Ereignis – senkrechte Linie
  *   label  kurze Beschriftung im Diagramm (wenige Wörter)
  *   text   ein bis zwei Sätze für die Zeitleiste auf der Seite Fehlersuche
@@ -20,6 +20,9 @@
  *
  * Einträge mit 'draft' => true sind noch nicht bestätigt und werden
  * nirgends angezeigt.
+ *
+ * Quelle der Daten vor August 2026: Kopie der Messwerte bei madavi.de
+ * (Tagesmittel), ausgewertet am 06.12.2026.
  */
 
 return [
@@ -29,11 +32,18 @@ return [
     // ---------------------------------------------------------------
 
     [
-        'from'  => '2026-01-11',
+        'from'  => '2026-01-01',
+        'to'    => '2026-02-09',
+        'type'  => 'location',
+        'label' => 'Schule (innen)',
+        'text'  => 'Die Station steht vermutlich noch im Schulgebäude. PM2.5 und PM10 liegen fast gleichauf – typisch für Innenraumluft.',
+    ],
+    [
+        'from'  => '2026-02-10',
         'to'    => '2026-07-08',          // bis zu den Sommerferien
         'type'  => 'location',
-        'label' => 'Schule',
-        'text'  => 'Die Station hängt an der Außenwand der Schule.',
+        'label' => 'Schule (Fenster)',
+        'text'  => 'Die Station misst draußen am Fenster der Schule.',
     ],
     [
         'from'  => '2026-07-09',          // Beginn der Sommerferien
@@ -62,21 +72,28 @@ return [
     // ---------------------------------------------------------------
 
     [
-        'from'   => '2026-05-01',         // TODO: genaues Datum aus dem Archiv
-        'to'     => '2026-08-07',
+        'from'   => '2026-04-22',
+        'to'     => '2026-06-20',
         'type'   => 'outage',
-        'label'  => 'Datenlimit erreicht',
-        'text'   => 'Der LTE-Router hat sein eingestelltes Datenlimit erreicht und sich vom Internet getrennt.',
+        'label'  => 'keine Verbindung',
+        'text'   => 'Die Station sendet nichts mehr – das Datenvolumen ist aufgebraucht.',
         'anchor' => 'datenlimit',
-        'draft'  => true,
     ],
     [
-        'from'   => '2026-08-08',         // TODO: Beginn evtl. früher (Archiv prüfen)
+        'from'   => '2026-06-20',
         'to'     => '2026-11-18 16:40',
         'type'   => 'invalid',
         'label'  => 'Messwerte ungültig',
-        'text'   => 'PM2.5 und PM10 liegen fast gleichauf und weit über realistischen Werten. Ursache: Der Feinstaubsensor lief mit 3 statt 5 Volt.',
+        'text'   => 'Draußen am Fenster zeigt der Sensor plötzlich 60 bis 80 µg/m³, PM2.5 und PM10 fast gleichauf. Ursache: Er läuft mit 3 statt 5 Volt.',
         'anchor' => 'falsche-werte',
+    ],
+    [
+        'from'   => '2026-07-03',
+        'to'     => '2026-07-31',
+        'type'   => 'outage',
+        'label'  => 'keine Verbindung',
+        'text'   => 'Die Station ist erneut offline.',
+        'anchor' => 'datenlimit',
     ],
     [
         'from'   => '2026-08-11',

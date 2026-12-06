@@ -108,10 +108,11 @@ am_page_start([
 
   <h2 id="faelle">Die Fehler im Einzelnen</h2>
 
-  <h3 id="datenlimit">1. Die Station schweigt seit Mai</h3>
+  <h3 id="datenlimit">1. Die Station schweigt</h3>
 
-  <p>Nach Monaten ohne Probleme kamen im Mai 2026 plötzlich keine Messwerte
-  mehr bei Sensor.Community an. Die naheliegenden Verdächtigen – Stromversorgung,
+  <p>Nach gut zwei Monaten ohne Probleme kamen ab dem 22. April 2026 keine
+  Messwerte mehr an. Ende Juni lief die Station noch einmal knapp zwei Wochen,
+  dann war wieder Schluss. Die naheliegenden Verdächtigen – Stromversorgung,
   Sensor, WLAN – waren es nicht.</p>
 
   <?= am_case([
@@ -138,24 +139,27 @@ am_page_start([
 
   <h3 id="falsche-werte">3. Monatelang falsche Messwerte</h3>
 
-  <p>Der hartnäckigste Fehler. Ab August 2026 lagen die Feinstaubwerte weit
-  über allem, was in <?= h($place) ?> realistisch ist – im Monatsmittel teils
-  über 100 µg/m³. Auffällig war außerdem, dass PM2.5 und PM10 fast gleich hoch
-  waren. Bei einem korrekt arbeitenden Sensor liegt PM10 meist deutlich über
-  PM2.5.</p>
+  <p>Der hartnäckigste Fehler. Von Februar bis April hatte die Station am
+  Schulfenster plausible Werte geliefert: meist 5 bis 25 µg/m³ PM2.5, mit
+  PM10 je nach Wetter knapp darüber oder mehr als doppelt so hoch. Als sie
+  Ende Juni nach einer Funkpause wieder sendete, zeigte sie dagegen 60 bis
+  80 µg/m³ – Tag für Tag, und PM2.5 und PM10 lagen fast genau gleichauf. Im
+  August und September im Garten ging es so weiter, im Monatsmittel teils
+  über 100 µg/m³.</p>
 
   <p><strong>Vermutung 1: Luftfeuchtigkeit.</strong> Optische Sensoren messen bei
   feuchter Luft zu hoch, und PM-Werte, die fast gleichauf liegen, gelten als
-  typisches Zeichen dafür. Um das zu prüfen, bekam die Station einen zweiten
-  Sensor für Temperatur und Luftfeuchte. Das Ergebnis: Auch bei trockener Luft
-  – unter 80 % relativer Feuchte – blieb das Verhältnis von PM10 zu PM2.5 bei
-  etwa 1,1. Die Vermutung war damit widerlegt.</p>
+  typisches Zeichen dafür. Um das zu prüfen, bekam die Station im August einen
+  zweiten Sensor für Temperatur und Luftfeuchte. Das Ergebnis: Auch bei
+  trockener Luft – unter 80 % relativer Feuchte – blieb das Verhältnis von PM10
+  zu PM2.5 bei etwa 1,1. Die Vermutung war damit widerlegt.</p>
 
   <p><strong>Vermutung 2: gestörter Luftstrom.</strong> Beim Einbau des zweiten
   Sensors wurden dessen Kabel durch einen Luftschlauch des Feinstaubsensors
-  geführt, und ein Pappbecher als Wetterschutz verengte die Öffnung. Das hätte
-  gepasst – aber die Daten zeigten, dass die Werte schon vor diesem Umbau
-  falsch waren. Eine Erklärung, die gut passt, aber nicht ganz.</p>
+  geführt, und ein Pappbecher als Wetterschutz verengte die Öffnung. Das klang
+  einleuchtend. Die gespeicherten Messwerte zeigen aber: Der Fehler war schon
+  im Juni da, zwei Monate vor diesem Umbau und noch an der Schule. Auch diese
+  Vermutung war damit vom Tisch.</p>
 
   <p><strong>Ein neuer Sensor – derselbe Fehler.</strong> Nach dem Ausfall im
   September (siehe unten) wurde der Feinstaubsensor Anfang November
@@ -172,13 +176,26 @@ am_page_start([
   deutlich niedriger, und PM10 liegt wieder zwei- bis dreimal so hoch wie
   PM2.5.</p>
 
-  <p>Die Messwerte aus dem Sommer zeigen dasselbe Muster wie die vom November.
-  Vermutlich lief also schon der alte Sensor mit zu niedriger Spannung.</p>
+  <p>Die Messwerte ab Juni zeigen genau dasselbe Muster wie die des neuen
+  Sensors im November: ein Verhältnis von PM10 zu PM2.5 von fast genau 1,05,
+  Tag für Tag. Vermutlich lief also schon der alte Sensor ab dem Frühsommer
+  mit zu niedriger Spannung. Was sich zwischen Ende April und Ende Juni
+  geändert hat, lässt sich heute nicht mehr sicher sagen.</p>
+
+  <h4>Was das Verhältnis von PM10 zu PM2.5 verrät</h4>
+
+  <p>Dass PM2.5 und PM10 fast gleich hoch sind, ist nicht automatisch ein
+  Fehler. Ende Januar, als die Station vermutlich noch im Schulgebäude stand,
+  war das ebenfalls so – bei sehr niedrigen Werten um 2 µg/m³. Das ist typisch für
+  Innenraumluft: Grobe Teilchen wie Straßenstaub und Pollen bleiben
+  weitgehend draußen. Verdächtig wird es erst, wenn das Verhältnis draußen
+  wochenlang wie festgenagelt bei 1 liegt und die Werte zugleich viel zu hoch
+  sind.</p>
 
   <?= am_case([
       'Symptom'      => 'Unrealistisch hohe Werte, PM2.5 und PM10 fast gleich hoch.',
       'Vermutung 1'  => 'Luftfeuchtigkeit – <em>widerlegt</em>: Das Muster blieb auch bei trockener Luft.',
-      'Vermutung 2'  => 'Gestörter Luftstrom durch Kabel und Becher – <em>passt nicht ganz</em>: Die Werte waren schon vorher falsch.',
+      'Vermutung 2'  => 'Gestörter Luftstrom durch Kabel und Becher – <em>widerlegt</em>: Der Fehler war schon zwei Monate vorher da.',
       'Gegenprobe'   => 'Ein neuer Sensor zeigte denselben Fehler. Also lag es nicht am Sensor, sondern an seiner Umgebung.',
       'Ursache'      => 'Versorgungsspannung 3 Volt statt der vorgeschriebenen 5 Volt.',
       'Lösung'       => 'Am 18. November auf 5 Volt umgeklemmt.',

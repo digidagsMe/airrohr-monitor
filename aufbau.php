@@ -56,8 +56,9 @@ am_page_start([
   Dinge schiefgehen? Davon erzählt die Seite
   <a href="<?= h(am_link('fehlersuche')) ?>">Fehlersuche</a>.</p>
 
-  <p>Bis zu den Sommerferien 2026 hing die Station an der Außenwand der Schule.
-  In den Ferien kam sie zum Ausbauen und Testen in einen Garten, nach einem
+  <p>Nach einer Erprobung im Schulgebäude misst die Station ab Februar 2026
+  draußen am Fenster der Schule.
+  In den Sommerferien kam sie zum Ausbauen und Testen in einen Garten, nach einem
   Sensortausch im November für einige Wochen in eine Wohnung. Seit dem
   26. November 2026 misst sie wieder an der Schule.</p>
 
