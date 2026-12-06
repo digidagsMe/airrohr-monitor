@@ -411,6 +411,8 @@ erst hinein.
 | `sitemap.php` | XML-Sitemap für Suchmaschinen |
 | `robots.txt.vorlage` | Vorlage – gehört ins Wurzelverzeichnis der Domain |
 | `data/airrohr.sqlite` | Die gesammelten Messwerte (wird automatisch angelegt) |
+| `archiv/` | Sicherungen des Webspace samt Datenbank – wird nicht hochgeladen |
+| `tools/mac/` | Skripte für die Wartung vor Ort am Mac – wird nicht hochgeladen |
 
 Die SQLite-Datei ist deine Historie. Sichere sie, bevor du den Ordner
 überschreibst.

@@ -9,6 +9,8 @@
 #                   airrohr-monitor zugreifen darf: ./
 #
 # Nie hochgeladen bzw. angefasst werden config.php und die Datenbank in data/.
+# Ebenfalls nicht hochgeladen: archiv/ (enthaelt Datenbank-Sicherungen, die
+# sonst oeffentlich abrufbar waeren) und tools/ (Skripte fuer den Mac).
 # Die Action löscht auf dem Server nur Dateien, die sie selbst hochgeladen
 # hat und die danach aus dem Repository entfernt wurden.
 
@@ -48,6 +50,9 @@ jobs:
             **/.git*
             **/.git*/**
             .github/**
+            archiv/**
+            tools/**
+            **/README.md
             README.md
             config.example.php
             robots.txt.vorlage
