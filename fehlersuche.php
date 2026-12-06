@@ -60,15 +60,59 @@ am_page_start([
   gut. Hier steht, welche Fehler aufgetreten sind, woran wir sie erkannt haben
   und wie sie behoben wurden. Denn genau darum geht es in diesem Projekt.</p>
 
+  <h2 id="fehlersuche-lernen">Fehlersuche lernen</h2>
+
+  <p>Fehler zu finden und zu beheben ist keine Nebensache, sondern eine der
+  Kernfähigkeiten, die man beim Programmieren und Konstruieren erwirbt. Die
+  Informatikerin Jeannette Wing hat dafür 2006 den Begriff
+  <a href="https://www.cs.cmu.edu/~15110-s13/Wing06-ct.pdf" rel="noopener"><em>Computational Thinking</em></a>
+  geprägt und ihn als Grundfähigkeit für alle beschrieben, nicht nur für
+  Informatiker. Dazu gehört, ein großes Problem in kleinere Teile zu zerlegen
+  und – ihr Beispiel aus dem Alltag – einen verlorenen Handschuh zu finden,
+  indem man den eigenen Weg zurückgeht.</p>
+
+  <p>Karen Brennan und Mitchel Resnick vom MIT Media Lab, die
+  Entwickler von Scratch, haben untersucht, wie Kinder beim Programmieren
+  vorgehen. „Testen und Fehlersuche" ist in
+  <a href="https://scratched.gse.harvard.edu/ct/files/AERA2012.pdf" rel="noopener">ihrem Rahmenmodell</a>
+  eine von vier zentralen Arbeitsweisen – neben schrittweisem Vorgehen,
+  Wiederverwenden und Zerlegen in Teile. Ihre Beobachtung: Kaum etwas
+  funktioniert auf Anhieb so, wie man es sich vorgestellt hat. Wer etwas baut,
+  braucht deshalb Strategien, um mit Problemen umzugehen – und lernt sie durch
+  Ausprobieren, durch Erfahrungen aus anderen Bereichen und mit Hilfe anderer.</p>
+
+  <p>In seinem Buch
+  <a href="https://www.media.mit.edu/publications/lifelong-kindergarten-cultivating-creativity-through-projects-passion-peers-and-play/" rel="noopener"><em>Lifelong Kindergarten</em></a>
+  rät Resnick Erwachsenen, gescheiterte Versuche genauso zu würdigen wie
+  gelungene und Zwischenstände sichtbar zu machen. Wenn bei einem Projekt
+  etwas schiefgeht, fragt er gern: „Was sollte es eigentlich tun?" Beim
+  Beschreiben erkennen Kinder oft selbst, wo der Fehler liegt. Genau so ist
+  diese Seite gedacht.</p>
+
   <?= am_kids(
-      '<p>Wer etwas baut, macht Fehler. Das ist ganz normal – auch bei Profis. '
-    . 'Wichtig ist, dass man sie findet. Das geht in fünf Schritten:</p>'
-    . '<ol><li><strong>Bemerken:</strong> Irgendetwas stimmt nicht.</li>'
-    . '<li><strong>Vermuten:</strong> Woran könnte es liegen?</li>'
-    . '<li><strong>Prüfen:</strong> Stimmt die Vermutung? Manchmal nicht – dann neu vermuten!</li>'
-    . '<li><strong>Reparieren:</strong> Den Fehler beheben.</li>'
-    . '<li><strong>Kontrollieren:</strong> Klappt es jetzt wirklich?</li></ol>',
-      'So geht Fehlersuche'
+      '<p>Forscher am MIT haben Kinder gefragt, wie sie Fehler in ihren '
+    . 'Programmen finden. Ein Mädchen namens Renita hat eine ganze Liste '
+    . 'aufgezählt. Ihre Tipps helfen auch bei unserer Messstation:</p>'
+    . '<ol>'
+    . '<li><strong>Herausfinden, wo genau der Fehler steckt.</strong> '
+    . 'Liegt es am Sensor, am Router oder an der Website?</li>'
+    . '<li><strong>Alles noch einmal genau anschauen.</strong> '
+    . 'In den Einstellungen des Routers stand: Datenvolumen aufgebraucht.</li>'
+    . '<li><strong>Etwas verändern und ausprobieren.</strong> '
+    . 'Wir haben einen Feuchtesensor eingebaut, um eine Vermutung zu prüfen.</li>'
+    . '<li><strong>Noch einmal neu bauen.</strong> '
+    . 'Wir haben den Feinstaubsensor gegen einen neuen getauscht.</li>'
+    . '<li><strong>Mit etwas vergleichen, das funktioniert.</strong> '
+    . 'Die Werte aus dem Frühjahr waren richtig – das half, den Fehler zu erkennen.</li>'
+    . '<li><strong>Jemandem davon erzählen oder fragen.</strong> '
+    . 'Wir haben im Forum von Sensor.Community um Hilfe gebeten.</li>'
+    . '<li><strong>Eine Pause machen.</strong> '
+    . 'Manchmal fällt einem die Lösung erst später ein.</li>'
+    . '</ol>'
+    . '<p>Und noch ein Trick: Wenn du deine Handschuhe verloren hast, gehst du '
+    . 'den Weg zurück, den du gekommen bist. Bei unserer Station sind wir den '
+    . 'Weg der Messwerte zurückgegangen – vom Bildschirm bis zum Sensor.</p>',
+      'Tipps zur Fehlersuche – von Kindern, die programmieren'
   ) ?>
 
   <h2 id="warum">Warum diese Website ihre Fehler zeigt</h2>
