@@ -51,7 +51,11 @@ $quiet = $isCli ? in_array('--quiet', $args, true) : isset($_GET['quiet']);
 $auto  = !$isCli && isset($_GET['auto']);
 $retry = $isCli ? in_array('--retry', $args, true) : isset($_GET['retry']);
 
-@set_time_limit(60);
+@set_time_limit(150);
+
+// Wartezeit, bevor ein fehlgeschlagener Tag erneut versucht wird. Im
+// Auto-Modus kurz, damit der Import nach einer Stoerung von selbst weiterlaeuft.
+$backoff = $auto ? 55 : 1800;
 
 // ---------------------------------------------------------------------
 // Was ist zu importieren?
@@ -87,7 +91,7 @@ function ai_sources(): array
  * Die letzten drei Tage zuerst (fuer den naechtlichen Lauf), danach die
  * aelteste Luecke zuerst.
  */
-function ai_pending(bool $retry): array
+function ai_pending(bool $retry, int $backoff = 1800): array
 {
     $db      = am_db();
     $sources = ai_sources();
@@ -97,7 +101,7 @@ function ai_pending(bool $retry): array
     // Tage werden fruehestens nach 30 Minuten erneut versucht, damit ein
     // gestoertes Archiv nicht im Sekundentakt abgefragt wird.
     $done  = [];
-    $since = time() - 1800;
+    $since = time() - $backoff;
     $st    = $db->query('SELECT day, kind, status, fetched_at FROM archive_days');
     while ($r = $st->fetch()) {
         if ($r['status'] === 'ok' || $r['status'] === 'empty'
@@ -157,7 +161,13 @@ function ai_import_day(string $day, string $kind, array $src): array
     $csv = null;
 
     foreach (ai_urls($day, $src['type'], $src['id']) as $url) {
+        // Das Archiv antwortet manchmal minutenlang gar nicht oder sehr
+        // langsam. Einmal kurz warten und erneut versuchen.
         $res = am_http_get($url, 30);
+        if ($res['code'] === 0 || $res['code'] >= 500) {
+            sleep(3);
+            $res = am_http_get($url, 45);
+        }
         if ($res['code'] === 404) {
             continue;
         }
@@ -290,7 +300,7 @@ $save = am_db()->prepare(
 );
 
 $jobs = 0;
-foreach (ai_pending($retry) as [$day, $kind]) {
+foreach (ai_pending($retry, $backoff) as [$day, $kind]) {
     if ($jobs >= $maxJobs || (microtime(true) - $started) > $budget) {
         break;
     }
@@ -306,7 +316,7 @@ foreach (ai_pending($retry) as [$day, $kind]) {
     }
 }
 
-$left  = count(ai_pending(false));
+$left  = count(ai_pending(false, $backoff));
 $later = count(ai_pending(true)) - $left;   // fehlgeschlagen, Wartezeit laeuft
 
 // Zusammenfassung ueber alles bisher Importierte
@@ -346,7 +356,9 @@ foreach ($log as [$d, $k, $s, $read, $new, $note]) {
 if ($stopped) {
     $lines[] = '';
     $lines[] = 'ABGEBROCHEN: ' . $stopped;
-    $lines[] = 'Spaeter erneut aufrufen - der Import setzt dort fort, wo er aufgehoert hat.';
+    $lines[] = $auto
+        ? 'Neuer Versuch automatisch in 60 Sekunden - Seite einfach offen lassen.'
+        : 'Spaeter erneut aufrufen - der Import setzt dort fort, wo er aufgehoert hat.';
 }
 $lines[] = '';
 $lines[] = 'Gesamtstand:';
@@ -364,7 +376,7 @@ if ($locs) {
 $lines[] = '';
 $lines[] = $left > 0 ? "Noch offen: $left Tagesdateien." : 'Alle verfuegbaren Tage importiert.';
 if ($later > 0) {
-    $lines[] = "$later Tagesdatei(en) werden in 30 Minuten erneut versucht "
+    $lines[] = "$later Tagesdatei(en) werden " . ($auto ? 'gleich' : 'in 30 Minuten') . " erneut versucht "
              . '(Archiv gestoert oder Datei noch nicht erzeugt).';
 }
 
@@ -373,19 +385,20 @@ if ($isCli) {
     exit($stopped ? 1 : 0);
 }
 
-$continue = $auto && $left > 0 && !$stopped;
+$continue = $auto && ($left > 0 || $later > 0);
+$wait     = $stopped ? 60 : 2;
 header('Content-Type: text/html; charset=utf-8');
 ?><!DOCTYPE html>
 <html lang="de"><head><meta charset="utf-8">
 <meta name="robots" content="noindex, nofollow">
-<?php if ($continue): ?><meta http-equiv="refresh" content="2"><?php endif; ?>
+<?php if ($continue): ?><meta http-equiv="refresh" content="<?= $wait ?>"><?php endif; ?>
 <title>Archiv-Import</title>
 <style>body{font:14px/1.5 ui-monospace,Menlo,monospace;margin:24px;background:#14171c;color:#e8eaed}
 pre{white-space:pre-wrap}.hint{font-family:-apple-system,sans-serif;color:#9aa3af}</style>
 </head><body>
 <pre><?= htmlspecialchars(implode("\n", $lines), ENT_QUOTES, 'UTF-8') ?></pre>
 <?php if ($continue): ?>
-<p class="hint">Läuft weiter … die Seite lädt sich alle 2 Sekunden neu. Du kannst sie jederzeit schließen und später wieder öffnen.</p>
+<p class="hint">Läuft weiter … die Seite lädt sich in <?= $wait ?> Sekunden neu. Du kannst sie jederzeit schließen und später wieder öffnen.</p>
 <?php elseif ($left > 0 && !$auto): ?>
 <p class="hint">Mit <code>&amp;auto=1</code> in der Adresse läuft der Import selbstständig weiter, bis alles erledigt ist.</p>
 <?php endif; ?>
