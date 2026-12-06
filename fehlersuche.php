@@ -274,8 +274,13 @@ am_page_start([
   Sensor half aber, den Fehler aus Fall 3 zu finden.</p>
 
   <p>Nach dem Austausch lief die Station gut drei Wochen zum Testen in einer
-  Wohnung. Am 25. November wurde das Gehäuse noch einmal geklebt, und seit dem
-  26. November misst sie wieder durchgehend an der Schule.</p>
+  Wohnung. Am 25. November wurde das Gehäuse noch einmal geklebt. Am Abend
+  stiegen die Werte für einige Stunden auf bis zu 390 µg/m³ PM10 und fielen
+  danach wieder auf das niedrige Niveau der Wohnung. Vermutlich hat der Sensor
+  Teilchen von den Arbeiten am Gehäuse gemessen. Auch das gehört zur
+  Fehlersuche: Wer an einem Messgerät arbeitet, beeinflusst seine Messung.
+  Dieser Abschnitt ist im Diagramm deshalb ebenfalls als ungültig markiert.
+  Seit dem 26. November misst die Station wieder durchgehend an der Schule.</p>
 
   <h3 id="intervalle">5. Fehlalarme durch falsch berechnete Zeiten</h3>
 

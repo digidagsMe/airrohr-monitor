@@ -131,4 +131,12 @@ return [
         'text'   => 'Das Gehäuse wird für den Außeneinsatz noch einmal geklebt.',
         'anchor' => 'ausfall-herbst',
     ],
+    [
+        'from'   => '2026-11-25 18:45',
+        'to'     => '2026-11-26 00:00',
+        'type'   => 'invalid',
+        'label'  => 'Arbeiten am Gehäuse',
+        'text'   => 'Für einige Stunden steigen die Werte auf bis zu 390 µg/m³ PM10. Vermutlich misst der Sensor Teilchen von den Arbeiten am Gehäuse, nicht die Luft im Raum.',
+        'anchor' => 'ausfall-herbst',
+    ],
 ];
