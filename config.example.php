@@ -59,6 +59,15 @@ return [
     'humidity_flag_threshold' => 85,
 
     // ---------------------------------------------------------------
+    // Archiv-Import (import_archive.php)
+    // ---------------------------------------------------------------
+
+    // Ab welchem Tag sollen Messwerte aus archive.sensor.community
+    // nachgetragen werden? Ueblicherweise der Tag der Registrierung.
+    'archive_start'         => '2026-01-11',   // Feinstaubsensor
+    'archive_start_climate' => '2026-08-11',   // BME280
+
+    // ---------------------------------------------------------------
     // Oeffentliche Darstellung
     // ---------------------------------------------------------------
 

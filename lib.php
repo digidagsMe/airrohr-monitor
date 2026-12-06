@@ -73,6 +73,21 @@ function am_db(): PDO
         pressure REAL
     )');
 
+    // Protokoll des Archiv-Imports (import_archive.php): welcher Tag
+    // wurde fuer welchen Sensor schon aus archive.sensor.community geholt?
+    // status: ok = Datei gelesen, empty = keine Datei (Sensor schwieg),
+    //         error = Archiv nicht erreichbar, spaeter erneut versuchen
+    $pdo->exec('CREATE TABLE IF NOT EXISTS archive_days (
+        day        TEXT    NOT NULL,
+        kind       TEXT    NOT NULL,
+        status     TEXT    NOT NULL,
+        rows_read  INTEGER NOT NULL DEFAULT 0,
+        rows_new   INTEGER NOT NULL DEFAULT 0,
+        location   INTEGER,
+        fetched_at INTEGER NOT NULL,
+        PRIMARY KEY (day, kind)
+    )');
+
     // Kleiner Schluessel-Wert-Speicher, u. a. fuer den Alarmzustand
     $pdo->exec('CREATE TABLE IF NOT EXISTS meta (
         k TEXT PRIMARY KEY,
@@ -417,18 +432,27 @@ function am_collect_climate(): array
 /**
  * Klimamesswerte ab Zeitstempel $from.
  */
-function am_climate_series(int $from): array
+function am_climate_series(int $from, int $bucket = 0): array
 {
     if (!am_has_climate()) {
         return [];
     }
-    $st = am_db()->prepare(
-        'SELECT ts, temp, humidity, pressure FROM climate WHERE ts >= ? ORDER BY ts ASC'
-    );
+    if ($bucket > 0) {
+        $st = am_db()->prepare(
+            'SELECT MIN(ts) AS ts, AVG(temp) AS temp, AVG(humidity) AS humidity,
+                    AVG(pressure) AS pressure
+               FROM climate WHERE ts >= ?
+              GROUP BY ts / ' . (int) $bucket . ' ORDER BY ts ASC'
+        );
+    } else {
+        $st = am_db()->prepare(
+            'SELECT ts, temp, humidity, pressure FROM climate WHERE ts >= ? ORDER BY ts ASC'
+        );
+    }
     $st->execute([$from]);
 
     $out = [];
-    foreach ($st->fetchAll() as $r) {
+    while ($r = $st->fetch()) {
         $out[] = [
             (int) $r['ts'],
             $r['temp']     === null ? null : round((float) $r['temp'], 1),
@@ -449,7 +473,7 @@ function am_climate_series(int $from): array
  *
  * @param array $climate Rueckgabe von am_climate_series()
  */
-function am_humid_periods(array $climate): array
+function am_humid_periods(array $climate, int $bucket = 0): array
 {
     $cfg = am_config();
     $thr = (float) ($cfg['humidity_flag_threshold'] ?? 85);
@@ -458,37 +482,45 @@ function am_humid_periods(array $climate): array
     }
 
     // Groesster Abstand, ueber den hinweg zwei Messpunkte noch als
-    // zusammenhaengend gelten
-    $maxGap = max(1, (int) $cfg['expected_send_interval_minutes']) * 60 * 3;
+    // zusammenhaengend gelten. Bei verdichteten Daten liegen die Punkte
+    // eine Zeitscheibe auseinander.
+    $maxGap = max(
+        max(1, (int) $cfg['expected_send_interval_minutes']) * 60 * 3,
+        $bucket * 2
+    );
+    // Ein verdichteter Punkt steht fuer die ganze Zeitscheibe
+    $width = $bucket;
 
     $out   = [];
     $start = null;
     $prev  = null;
 
-    foreach ($climate as $row) {
-        $ts = $row[0];
-        $h  = $row[2];
+    $close = static function () use (&$out, &$start, &$prev, $width) {
+        if ($start !== null && $prev !== null && ($prev + $width) > $start) {
+            $out[] = ['from' => $start, 'to' => $prev + $width];
+        }
+        $start = null;
+        $prev  = null;
+    };
 
+    foreach ($climate as $row) {
+        $ts   = $row[0];
+        $h    = $row[2];
         $high = ($h !== null && $h >= $thr);
 
         if ($high) {
+            if ($start !== null && $prev !== null && ($ts - $prev) > $maxGap) {
+                $close();
+            }
             if ($start === null) {
-                $start = $ts;
-            } elseif ($prev !== null && ($ts - $prev) > $maxGap) {
-                $out[] = ['from' => $start, 'to' => $prev];
                 $start = $ts;
             }
             $prev = $ts;
         } elseif ($start !== null) {
-            $out[] = ['from' => $start, 'to' => $prev ?? $ts];
-            $start = null;
-            $prev  = null;
+            $close();
         }
     }
-
-    if ($start !== null && $prev !== null && $prev > $start) {
-        $out[] = ['from' => $start, 'to' => $prev];
-    }
+    $close();
 
     return $out;
 }
@@ -558,17 +590,109 @@ function am_stale_threshold(): int
 }
 
 /**
- * Messwerte ab Zeitstempel $from.
+ * Phasen und Ereignisse aus phasen.php, mit Zeitstempeln (UTC-Sekunden).
+ * Entwuerfe ('draft' => true) werden ausgelassen.
  */
-function am_series(int $from): array
+function am_phases(bool $includeDrafts = false): array
 {
-    $st = am_db()->prepare(
-        'SELECT ts, pm25, pm10 FROM measurements WHERE ts >= ? ORDER BY ts ASC'
-    );
+    $file = __DIR__ . '/phasen.php';
+    if (!is_file($file)) {
+        return [];
+    }
+    $raw = require $file;
+    if (!is_array($raw)) {
+        return [];
+    }
+
+    $tz  = new DateTimeZone((string) (am_config()['timezone'] ?? 'Europe/Berlin'));
+    $now = time();
+    $ts  = static function (?string $s) use ($tz, $now): ?int {
+        if ($s === null || $s === '') {
+            return null;
+        }
+        if ($s === 'jetzt') {
+            return $now;
+        }
+        try {
+            return (new DateTimeImmutable($s, $tz))->getTimestamp();
+        } catch (Exception $e) {
+            return null;
+        }
+    };
+
+    $out = [];
+    foreach ($raw as $p) {
+        if (!is_array($p) || (!$includeDrafts && !empty($p['draft']))) {
+            continue;
+        }
+        $from = $ts($p['from'] ?? null);
+        if ($from === null) {
+            continue;
+        }
+        $to = $ts($p['to'] ?? null);
+        // Reines Datum als Ende meint "bis einschliesslich dieses Tages"
+        if ($to !== null && isset($p['to']) && preg_match('/^\d{4}-\d{2}-\d{2}$/', (string) $p['to'])) {
+            $to += 86400;
+        }
+        $out[] = [
+            'from'   => $from,
+            'to'     => $to,
+            'type'   => (string) ($p['type'] ?? 'event'),
+            'label'  => (string) ($p['label'] ?? ''),
+            'text'   => (string) ($p['text'] ?? ''),
+            'anchor' => (string) ($p['anchor'] ?? ''),
+            'draft'  => !empty($p['draft']),
+            'fromStr' => (string) $p['from'],
+            'toStr'   => isset($p['to']) ? (string) $p['to'] : '',
+        ];
+    }
+    usort($out, static fn ($a, $b) => $a['from'] <=> $b['from']);
+    return $out;
+}
+
+/**
+ * Sinnvolle Verdichtung fuer einen Zeitraum: hoechstens ~2500 Punkte pro
+ * Kurve. Bis zwei Tage werden Rohwerte geliefert (Rueckgabe 0).
+ */
+function am_bucket_for(int $spanSeconds): int
+{
+    if ($spanSeconds <= 2 * 86400) {
+        return 0;
+    }
+    $steps = [600, 900, 1800, 3600, 7200, 10800, 21600];
+    foreach ($steps as $s) {
+        if ($spanSeconds / $s <= 2500) {
+            return $s;
+        }
+    }
+    return 43200;
+}
+
+/**
+ * Messwerte ab Zeitstempel $from.
+ *
+ * Mit $bucket > 0 werden Mittelwerte je Zeitscheibe geliefert. Der
+ * Zeitstempel ist dann der erste Messwert der Scheibe, damit Luecken
+ * an der richtigen Stelle bleiben.
+ */
+function am_series(int $from, int $bucket = 0): array
+{
+    $db = am_db();
+    if ($bucket > 0) {
+        $st = $db->prepare(
+            'SELECT MIN(ts) AS ts, AVG(pm25) AS pm25, AVG(pm10) AS pm10
+               FROM measurements WHERE ts >= ?
+              GROUP BY ts / ' . (int) $bucket . ' ORDER BY ts ASC'
+        );
+    } else {
+        $st = $db->prepare(
+            'SELECT ts, pm25, pm10 FROM measurements WHERE ts >= ? ORDER BY ts ASC'
+        );
+    }
     $st->execute([$from]);
 
     $out = [];
-    foreach ($st->fetchAll() as $r) {
+    while ($r = $st->fetch()) {
         $out[] = [
             (int) $r['ts'],
             $r['pm25'] === null ? null : round((float) $r['pm25'], 2),
@@ -579,61 +703,127 @@ function am_series(int $from): array
 }
 
 /**
+ * Liefert alle Luecken [vorher, nachher] zwischen aufeinanderfolgenden
+ * Messwerten ab $from, die laenger als $thr Sekunden sind.
+ *
+ * Bevorzugt in SQL (Fensterfunktion LAG), damit auch ein Jahr in hoher
+ * Aufloesung nicht komplett in PHP geladen werden muss. Fallback fuer
+ * aeltere SQLite-Versionen: nur die Zeitstempel in PHP durchgehen.
+ */
+function am_gaps(int $from, int $thr): array
+{
+    $db = am_db();
+    try {
+        $st = $db->prepare(
+            'SELECT prev, ts FROM (
+                 SELECT ts, LAG(ts) OVER (ORDER BY ts) AS prev
+                   FROM measurements WHERE ts >= ?
+             ) WHERE prev IS NOT NULL AND ts - prev > CAST(? AS INTEGER)'
+        );
+        $st->execute([$from, $thr]);
+        $gaps = [];
+        while ($r = $st->fetch()) {
+            $gaps[] = [(int) $r['prev'], (int) $r['ts']];
+        }
+        return $gaps;
+    } catch (Throwable $e) {
+        $st = $db->prepare('SELECT ts FROM measurements WHERE ts >= ? ORDER BY ts');
+        $st->execute([$from]);
+        $gaps = [];
+        $prev = null;
+        while (($t = $st->fetchColumn()) !== false) {
+            $t = (int) $t;
+            if ($prev !== null && $t - $prev > $thr) {
+                $gaps[] = [$prev, $t];
+            }
+            $prev = $t;
+        }
+        return $gaps;
+    }
+}
+
+/**
+ * Wurden alle Tage zwischen $a und $b fuer den Feinstaubsensor
+ * vollstaendig aus dem Archiv geholt? Dann ist eine Luecke dort
+ * gesichert ein Ausfall der Station - das Archiv ist die vollstaendige
+ * Quelle, unabhaengig davon, ob der Monitor damals lief.
+ */
+function am_archive_covers(int $a, int $b): bool
+{
+    $d1 = gmdate('Y-m-d', $a);
+    $d2 = gmdate('Y-m-d', $b);
+    $days = (int) ((strtotime($d2 . ' UTC') - strtotime($d1 . ' UTC')) / 86400) + 1;
+    if ($days <= 0 || $days > 400) {
+        return false;
+    }
+    $st = am_db()->prepare(
+        "SELECT COUNT(*) FROM archive_days
+          WHERE kind = 'pm' AND status IN ('ok','empty') AND day BETWEEN ? AND ?"
+    );
+    $st->execute([$d1, $d2]);
+    return (int) $st->fetchColumn() >= $days;
+}
+
+/**
  * Berechnet Ausfallzeiten aus den Luecken zwischen Messwerten.
  *
- * type = 'sensor'  -> der Monitor lief, der Sensor lieferte nichts
- * type = 'monitor' -> in der Luecke gab es keinen Abfrageversuch,
+ * type = 'sensor'  -> die Station hat nichts geliefert (Monitor lief und
+ *                     bekam leere Antworten, oder das Archiv bestaetigt es)
+ * type = 'source'  -> Sensor.Community war nicht erreichbar; ob die
+ *                     Station lief, ist offen (fuellt sich ggf. spaeter
+ *                     durch den Archiv-Import)
+ * type = 'monitor' -> in der Luecke gab es kaum Abfrageversuche,
  *                     der Ausfall kann also auch am Monitor liegen
+ *
+ * Der zweite Parameter wird nicht mehr gebraucht und bleibt nur aus
+ * Kompatibilitaetsgruenden erhalten.
  */
-function am_outages(int $from, array $series): array
+function am_outages(int $from, array $unused = []): array
 {
-    $db    = am_db();
-    $thr   = am_outage_threshold();
-    $now   = time();
-    $gaps  = [];
+    $db   = am_db();
+    $thr  = am_outage_threshold();
+    $now  = time();
+    $gaps = am_gaps($from, $thr);
 
-    $prev = null;
-    foreach ($series as $row) {
-        if ($prev !== null && ($row[0] - $prev) > $thr) {
-            $gaps[] = [$prev, $row[0]];
-        }
-        $prev = $row[0];
-    }
-
-    // Laufender Ausfall am rechten Rand
-    if ($prev !== null && ($now - $prev) > $thr) {
-        $gaps[] = [$prev, $now];
-    }
-    // Gar keine Daten im Zeitfenster
-    if ($prev === null) {
-        $lastAny = $db->query('SELECT MAX(ts) AS t FROM measurements')->fetch();
-        $start   = ($lastAny && $lastAny['t'] !== null)
-            ? max($from, (int) $lastAny['t'])
-            : $from;
-        if (($now - $start) > $thr) {
-            $gaps[] = [$start, $now];
-        }
+    // Laufender Ausfall am rechten Rand bzw. gar keine Daten im Fenster
+    $lastAny = $db->query('SELECT MAX(ts) AS t FROM measurements')->fetch();
+    $last    = ($lastAny && $lastAny['t'] !== null) ? (int) $lastAny['t'] : null;
+    $start   = $last === null ? $from : max($from, $last);
+    if ($now - $start > $thr) {
+        $gaps[] = [$start, $now];
     }
 
     $pollStmt = $db->prepare(
-        'SELECT COUNT(*) AS c FROM polls WHERE ts > ? AND ts < ?'
+        'SELECT SUM(ok = 1) AS good, SUM(ok = 0) AS bad
+           FROM polls WHERE ts > ? AND ts < ?'
     );
+    $pollSecs = max(1, (int) am_config()['poll_interval_minutes']) * 60;
 
     $out = [];
     foreach ($gaps as [$a, $b]) {
         $pollStmt->execute([$a, $b]);
         $row     = $pollStmt->fetch();
-        $polls   = (int) ($row['c'] ?? 0);
-        $expects = (int) floor(($b - $a) / (max(1, (int) am_config()['poll_interval_minutes']) * 60));
+        $good    = (int) ($row['good'] ?? 0);
+        $bad     = (int) ($row['bad'] ?? 0);
+        $expects = (int) floor(($b - $a) / $pollSecs);
+        $half    = max(1, (int) ($expects / 2));
+
+        if (am_archive_covers($a, $b)) {
+            $type = 'sensor';
+        } elseif ($expects >= 2 && $bad >= $half && $bad >= $good) {
+            $type = 'source';
+        } elseif ($expects >= 2 && ($good + $bad) < $half) {
+            $type = 'monitor';
+        } else {
+            $type = 'sensor';
+        }
 
         $out[] = [
             'from'  => $a,
             'to'    => $b,
             'secs'  => $b - $a,
-            // Wenn deutlich weniger Abfragen stattfanden als erwartet,
-            // war womoeglich der Monitor selbst offline.
-            'type'  => ($expects >= 2 && $polls < max(1, (int) ($expects / 2))) ? 'monitor' : 'sensor',
-            'polls' => $polls,
+            'type'  => $type,
+            'polls' => $good + $bad,
         ];
     }
 

@@ -12,7 +12,7 @@
 
 declare(strict_types=1);
 
-require __DIR__ . '/lib.php';
+require_once __DIR__ . '/inc/layout.php';
 
 $cfg       = am_config();
 $canonical = rtrim((string) ($cfg['canonical_url'] ?? ''), '/');
@@ -37,13 +37,28 @@ try {
     // Standarddatum beibehalten
 }
 
+// Textseiten: Datum der letzten Aenderung der Datei
+$files = [
+    'aufbau'      => [__DIR__ . '/aufbau.php'],
+    'fehlersuche' => [__DIR__ . '/fehlersuche.php', __DIR__ . '/phasen.php'],
+    'feinstaub'   => [__DIR__ . '/feinstaub.php'],
+];
+$urls = [['loc' => am_abs_url('live'), 'lastmod' => $lastmod, 'freq' => 'hourly', 'prio' => '1.0']];
+foreach ($files as $slug => $fs) {
+    $m = max(array_map(static fn ($f) => (int) @filemtime($f), $fs));
+    $urls[] = ['loc' => am_abs_url($slug), 'lastmod' => date('c', $m ?: time()),
+               'freq' => 'monthly', 'prio' => '0.8'];
+}
+
 echo '<?xml version="1.0" encoding="UTF-8"?>' . "\n";
 ?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+<?php foreach ($urls as $u): ?>
   <url>
-    <loc><?= htmlspecialchars($canonical . '/', ENT_QUOTES, 'UTF-8') ?></loc>
-    <lastmod><?= htmlspecialchars($lastmod, ENT_QUOTES, 'UTF-8') ?></lastmod>
-    <changefreq>hourly</changefreq>
-    <priority>1.0</priority>
+    <loc><?= htmlspecialchars($u['loc'], ENT_QUOTES, 'UTF-8') ?></loc>
+    <lastmod><?= htmlspecialchars($u['lastmod'], ENT_QUOTES, 'UTF-8') ?></lastmod>
+    <changefreq><?= $u['freq'] ?></changefreq>
+    <priority><?= $u['prio'] ?></priority>
   </url>
+<?php endforeach; ?>
 </urlset>

@@ -8,7 +8,7 @@
 
 declare(strict_types=1);
 
-require __DIR__ . '/lib.php';
+require_once __DIR__ . '/inc/layout.php';
 
 $cfg = am_config();
 
@@ -39,9 +39,16 @@ if (($_GET['api'] ?? '') === 'series') {
         $span = $ranges[$key] ?? 86400;
         $from = $span > 0 ? time() - $span : 0;
 
-        $series  = am_series($from);
-        $outages = am_outages($from, $series);
-        $climate = am_climate_series($from);
+        // Lange Zeitraeume verdichten: Seit dem Archiv-Import umfasst die
+        // Datenbank ein ganzes Jahr, teils mit einem Wert alle 145 s.
+        $first = $span > 0
+            ? $from
+            : (int) (am_db()->query('SELECT MIN(ts) FROM measurements')->fetchColumn() ?: time());
+        $bucket = am_bucket_for(time() - $first);
+
+        $series  = am_series($from, $bucket);
+        $outages = am_outages($from);
+        $climate = am_climate_series($from, $bucket);
 
         // Feste Achsengrenzen mitliefern. Ohne sie zieht Chart.js die
         // Zeitachse bei nur einem Messwert auf wenige Millisekunden
@@ -59,7 +66,12 @@ if (($_GET['api'] ?? '') === 'series') {
             'series'   => $series,
             'outages'  => $outages,
             'climate'  => $climate,
-            'humid'    => am_humid_periods($climate),
+            'humid'    => am_humid_periods($climate, $bucket),
+            'bucket'   => $bucket,
+            'phases'   => array_map(static fn ($p) => [
+                'from' => $p['from'], 'to' => $p['to'], 'type' => $p['type'],
+                'label' => $p['label'], 'text' => $p['text'],
+            ], am_phases()),
             'stats'    => am_outage_stats($from, $outages, $series),
             'window'   => ['from' => $winFrom, 'to' => $winTo],
             'limits'   => $cfg['limits'],
@@ -157,122 +169,16 @@ if ($ssrWhen !== null) {
     $ld['@graph'][0]['temporalCoverage'] = date('c', $ssrWhen);
     $ld['@graph'][1]['dateModified']     = date('c', $ssrWhen);
 }
-?><!DOCTYPE html>
-<html lang="de">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="robots" content="<?= $indexable ? 'index, follow, max-image-preview:large' : 'noindex, nofollow' ?>">
-<title><?= $title ?></title>
-<meta name="description" content="<?= $e($descr) ?>">
-<?php if ($canonical !== '' && strpos($canonical, 'BITTE-EINTRAGEN') === false): ?>
-<link rel="canonical" href="<?= $e($canonical) ?>">
-<meta property="og:url" content="<?= $e($canonical) ?>">
-<?php endif; ?>
-<meta property="og:type" content="website">
-<meta property="og:locale" content="de_DE">
-<meta property="og:site_name" content="<?= $e($org) ?>">
-<meta property="og:title" content="<?= $title ?>">
-<meta property="og:description" content="<?= $e($descr) ?>">
-<meta name="twitter:card" content="summary">
-<meta name="twitter:title" content="<?= $title ?>">
-<meta name="twitter:description" content="<?= $e($descr) ?>">
-<meta name="theme-color" content="#1f6feb">
-<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
-<script type="application/ld+json"><?= json_encode($ld,
-    JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) ?></script>
-<style>
-  :root {
-    --bg:#f5f6f8; --card:#fff; --ink:#1c2330; --muted:#6b7280;
-    --line:#e3e6ea; --good:#2f9e44; --warn:#e8a13a; --bad:#d9480f;
-    --pm25:#1f6feb; --pm10:#7048e8; --out:#d9480f;
-    --hum:#0ca678; --temp:#e8590c;
-  }
-  @media (prefers-color-scheme: dark) {
-    :root { --bg:#14171c; --card:#1c2027; --ink:#e8eaed; --muted:#9aa3af; --line:#2b313a; }
-  }
-  * { box-sizing:border-box; }
-  body { margin:0; background:var(--bg); color:var(--ink);
-         font:15px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif; }
-  .wrap { max-width:1100px; margin:0 auto; padding:20px 16px 60px; }
-  h1 { font-size:20px; margin:0 0 8px; }
-  .intro { color:var(--muted); font-size:13.5px; line-height:1.6;
-           max-width:70ch; margin:0 0 18px; }
-  .intro a { color:var(--pm25); }
-  .intro strong { color:var(--ink); font-weight:600; }
-  .sub { color:var(--muted); font-size:13px; margin-bottom:20px; }
-  .sub a { color:inherit; }
-  .cards { display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr));
-           gap:12px; margin-bottom:18px; }
-  .card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:16px; }
-  .card h2, .card h3 { margin:0 0 6px; font-size:12px; font-weight:600;
-             text-transform:uppercase; letter-spacing:.06em; color:var(--muted); }
-  .visually-hidden { position:absolute; width:1px; height:1px; padding:0; margin:-1px;
-             overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; border:0; }
-  .ssr-summary { font-size:13.5px; color:var(--muted); margin:12px 0 0; }
-  .ssr-summary strong { color:var(--ink); }
-  .prose { max-width:68ch; margin:44px auto 0; padding-top:28px;
-           border-top:1px solid var(--line); font-size:15.5px; line-height:1.72; }
-  .prose h2 { font-size:20px; margin:34px 0 10px; }
-  .prose h3 { font-size:16px; margin:24px 0 6px; }
-  .prose p { margin:0 0 14px; }
-  .prose ul { margin:0 0 14px; padding-left:22px; }
-  .prose li { margin-bottom:8px; }
-  .prose a { color:var(--pm25); }
-  footer { max-width:68ch; margin:44px auto 0; padding-top:20px;
-           border-top:1px solid var(--line); font-size:13px; color:var(--muted); }
-  footer a { color:inherit; }
-  footer .small { font-size:12px; margin-top:8px; }
-  .val { font-size:34px; font-weight:650; line-height:1.1; font-variant-numeric:tabular-nums; }
-  .val small { font-size:14px; font-weight:500; color:var(--muted); margin-left:4px; }
-  .meta { font-size:12px; color:var(--muted); margin-top:6px; }
-  .dot { display:inline-block; width:9px; height:9px; border-radius:50%; margin-right:6px;
-         vertical-align:baseline; }
-  .good { color:var(--good); } .warn { color:var(--warn); } .bad { color:var(--bad); }
-  .bg-good { background:var(--good); } .bg-warn { background:var(--warn); } .bg-bad { background:var(--bad); }
-  .toolbar { display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin-bottom:12px; }
-  button.rng { background:var(--card); color:var(--ink); border:1px solid var(--line);
-               border-radius:8px; padding:6px 12px; font-size:13px; cursor:pointer; }
-  button.rng[aria-pressed="true"] { background:var(--ink); color:var(--bg); border-color:var(--ink); }
-  .spacer { flex:1; }
-  .chartbox { background:var(--card); border:1px solid var(--line); border-radius:12px;
-              padding:12px; height:420px; position:relative; }
-  .legend { display:flex; gap:16px; flex-wrap:wrap; font-size:12px;
-            color:var(--muted); margin-top:10px; }
-  .legend i { display:inline-block; width:12px; height:12px; border-radius:3px;
-              margin-right:6px; vertical-align:-2px; }
-  .hint { font-size:12px; color:var(--muted); margin-top:10px; }
-  table.out { width:100%; border-collapse:collapse; margin-top:10px; font-size:13px; }
-  table.out th, table.out td { text-align:left; padding:7px 8px; border-bottom:1px solid var(--line); }
-  table.out th { color:var(--muted); font-weight:600; font-size:12px; }
-  .pill { display:inline-block; padding:1px 8px; border-radius:999px; font-size:11px;
-          border:1px solid var(--line); }
-  #err { display:none; background:#fdecea; color:#7f1d1d; border:1px solid #f5c2c0;
-         padding:10px 12px; border-radius:10px; margin-bottom:14px; font-size:13px; }
-  .banner { padding:11px 14px; border-radius:10px; margin-bottom:14px; font-size:13.5px;
-            border:1px solid; }
-  .banner b { display:block; margin-bottom:2px; }
-  .banner.b-bad  { background:#fdecea; color:#7f1d1d; border-color:#f5c2c0; }
-  .banner.b-warn { background:#fdf4e3; color:#7a4a05; border-color:#f0dcb0; }
-  h3.sec { font-size:15px; margin:30px 0 12px; padding-top:20px;
-           border-top:1px solid var(--line); }
-  .grid2 { display:grid; grid-template-columns:repeat(auto-fit,minmax(320px,1fr)); gap:12px; }
-  .chartsm { height:210px; position:relative; margin-top:4px; }
-  .chartbox canvas { cursor:grab; }
-  .chartbox canvas:active { cursor:grabbing; }
-  .navrow { display:flex; gap:8px; align-items:center; margin-top:10px; }
-  button.rng.nav { padding:5px 11px; font-size:14px; line-height:1.2; }
-  button.rng.nav:disabled { opacity:.35; cursor:default; }
-  #posSlider { flex:1; min-width:80px; accent-color:var(--pm25); height:22px; }
-  #posSlider:disabled { opacity:.35; }
-  label.toggle { display:inline-flex; align-items:center; gap:6px; font-size:13px;
-                 color:var(--muted); cursor:pointer; user-select:none; }
-  label.toggle input { accent-color:var(--hum); cursor:pointer; }
-  .card .hint { margin-top:10px; }
-</style>
-</head>
-<body>
-<div class="wrap">
+// Seitenrahmen mit Meta-Angaben, Navigation und strukturierten Daten
+am_page_start([
+    'slug'        => 'live',
+    'title'       => (string) ($cfg['public_title'] ?? 'Feinstaub-Messstation'),
+    'description' => $descr,
+    'ld'          => [$ld['@graph'][0]],
+    'modified'    => $ssrWhen,
+    'head'        => '<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>',
+]);
+?>
 
   <header>
     <h1><?= $heading ?></h1>
@@ -395,8 +301,10 @@ if ($ssrWhen !== null) {
   <div class="legend">
     <span><i style="background:var(--pm25)"></i>PM2.5</span>
     <span><i style="background:var(--pm10)"></i>PM10</span>
-    <span><i style="background:rgba(217,72,15,.28)"></i>Sensor lieferte keine Daten</span>
+    <span><i style="background:rgba(217,72,15,.28)"></i>Station lieferte keine Daten</span>
+    <span><i style="background:rgba(232,161,58,.32)"></i>Sensor.Community gestört</span>
     <span><i style="background:rgba(120,120,120,.28)"></i>Monitor lief nicht (unklar)</span>
+    <span><i style="background:repeating-linear-gradient(135deg,rgba(150,150,150,.45) 0 2px,transparent 2px 5px)"></i>Messwerte ungültig – <a href="fehlersuche.php">warum?</a></span>
 <?php if (am_has_climate()): ?>
     <span><i style="background:rgba(31,111,235,.18)"></i>hohe Luftfeuchte – Werte zu hoch</span>
 <?php endif; ?>
@@ -470,199 +378,27 @@ if ($ssrWhen !== null) {
 
 </main>
 
-<article class="prose">
+<section class="prose" aria-labelledby="h-mehr">
+  <h2 id="h-mehr">Mehr über die Station</h2>
 
-  <h2>Was diese Seite zeigt</h2>
+  <p>Diese Messstation ist ein Lernprojekt: Schüler*innen erfahren an ihr,
+  wie aus einem Sensor ein Messwert wird – und wie man herausfindet, ob man
+  diesem Messwert trauen kann. Deshalb zeigt das Diagramm oben auch die
+  Zeiträume, in denen die Station ausgefallen ist oder falsch gemessen hat.
+  Schraffierte Flächen markieren ungültige Messwerte.</p>
 
-  <p>Auf dieser Seite siehst du, wie viel Feinstaub gerade in der Luft
-  einer Messstation in <?= $e($place) ?> ist. Zwei Zahlen stehen dabei im
-  Mittelpunkt: <strong>PM2.5</strong> und <strong>PM10</strong>. Beide werden in
-  Mikrogramm pro Kubikmeter Luft angegeben, abgekürzt µg/m³. Ein Mikrogramm ist
-  ein Millionstel Gramm – es geht also um sehr kleine Mengen, verteilt in einem
-  Würfel von einem Meter Kantenlänge.</p>
+  <div class="teasers">
+    <a href="<?= h(am_link('aufbau')) ?>"><strong>Aufbau der Station</strong>
+      <span>Sensor, Mikrocontroller, Mobilfunk und der Weg der Daten bis auf diese Seite.</span></a>
+    <a href="<?= h(am_link('fehlersuche')) ?>"><strong>Fehlersuche</strong>
+      <span>Was schiefging, woran man es erkannt hat und wie es behoben wurde.</span></a>
+    <a href="<?= h(am_link('feinstaub')) ?>"><strong>Feinstaub erklärt</strong>
+      <span>PM2.5 und PM10, Quellen, Grenzwerte und die Grenzen der Messung.</span></a>
+  </div>
+</section>
 
-  <p>Die Messwerte werden alle fünf Minuten neu erhoben und laufend
-  aufgezeichnet. Im Diagramm oben kannst du dir den Verlauf über die letzte
-  Stunde, den letzten Tag oder mehrere Wochen ansehen. Rot markierte Flächen
-  zeigen Zeiträume, in denen die Station keine Daten geliefert hat – dazu weiter
-  unten mehr.</p>
 
-  <h2>Was ist Feinstaub überhaupt?</h2>
-
-  <p>Feinstaub besteht aus winzigen festen und flüssigen Teilchen, die in der
-  Luft schweben. Anders als grober Staub sinken sie nicht einfach zu Boden,
-  sondern bleiben stunden- bis tagelang in der Luft und legen dabei manchmal
-  hunderte Kilometer zurück.</p>
-
-  <p>Die Einteilung erfolgt nach Größe:</p>
-
-  <ul>
-    <li><strong>PM10</strong> umfasst alle Teilchen mit einem Durchmesser bis
-    10 Mikrometer. Zum Vergleich: Ein menschliches Haar ist etwa 50 bis 70
-    Mikrometer dick – diese Teilchen sind also rund fünf- bis siebenmal dünner
-    als ein Haar.</li>
-    <li><strong>PM2.5</strong> umfasst die noch kleineren Teilchen bis
-    2,5 Mikrometer. Sie sind in PM10 bereits enthalten. Deshalb ist der
-    PM2.5-Wert immer kleiner oder gleich dem PM10-Wert.</li>
-  </ul>
-
-  <p>Die Größe entscheidet darüber, wie tief die Teilchen in den Körper
-  gelangen. Gröbere Partikel bleiben überwiegend in Nase und Rachen hängen.
-  PM2.5 dringt bis in die Lungenbläschen vor, wo der Gasaustausch stattfindet,
-  und die feinsten Teilchen können von dort aus in den Blutkreislauf übergehen.
-  Genau deshalb gilt PM2.5 in der Forschung als der gesundheitlich kritischere
-  Wert.</p>
-
-  <h2>Woher kommt der Feinstaub?</h2>
-
-  <p>Ein großer Teil stammt aus menschlichen Aktivitäten. Im Verkehr entsteht
-  Feinstaub nicht nur aus Abgasen, sondern in erheblichem Umfang auch durch
-  Abrieb von Bremsen, Reifen und Fahrbahn sowie durch aufgewirbelten
-  Straßenstaub. Dieser Anteil bleibt auch bei Elektroautos bestehen.</p>
-
-  <p>Hinzu kommen Holzfeuerungen und Heizungen, die vor allem im Winter zu
-  Buche schlagen, dazu Industrie, Baustellen und die Landwirtschaft. Und es
-  gibt natürliche Quellen: Pollen, Bodenerosion, Meersalz und gelegentlich
-  Saharastaub, der bis nach Mitteleuropa getragen wird.</p>
-
-  <p>Deshalb schwanken die Werte im Tagesverlauf oft deutlich. Typisch sind
-  Anstiege zu den Verkehrsspitzen am Morgen und am Nachmittag sowie an kalten,
-  windstillen Wintertagen, an denen die Luft sich kaum austauscht und die
-  Teilchen sich unter einer Inversionsschicht sammeln.</p>
-
-  <h2>Wie sind die Werte einzuordnen?</h2>
-
-  <p>Es gibt zwei Maßstäbe, die man nicht verwechseln sollte: die
-  gesundheitlichen Richtwerte der Weltgesundheitsorganisation und die rechtlich
-  verbindlichen Grenzwerte der Europäischen Union.</p>
-
-  <p>Die <strong>WHO</strong> hat ihre Luftgüteleitlinien 2021 deutlich
-  verschärft. Sie empfiehlt für PM2.5 einen Jahresmittelwert von 5 µg/m³ und
-  einen Tagesmittelwert von 15 µg/m³, für PM10 einen Jahresmittelwert von
-  15 µg/m³ und einen Tagesmittelwert von 45 µg/m³. Diese Werte beschreiben,
-  ab wann nach heutigem Wissensstand gesundheitliche Risiken deutlich ansteigen –
-  sie sind Empfehlungen, kein Gesetz.</p>
-
-  <p>Die <strong>EU-Grenzwerte</strong> liegen bislang höher: 40 µg/m³ im
-  Jahresmittel für PM10 und 25 µg/m³ für PM2.5. Mit der überarbeiteten
-  Luftqualitätsrichtlinie (EU) 2024/2881, die im Dezember 2024 in Kraft getreten
-  ist, werden sie ab 2030 verbindlich abgesenkt: auf 20 µg/m³ für PM10 und
-  10 µg/m³ für PM2.5 im Jahresmittel. Die EU nähert sich damit den
-  WHO-Empfehlungen an, bleibt aber darüber.</p>
-
-  <p>Wichtig für das Verständnis dieser Seite: All diese Werte sind
-  <strong>Mittelwerte über einen Tag oder ein Jahr</strong>. Der Momentanwert
-  oben kann kurzzeitig deutlich darüber liegen, ohne dass ein Grenzwert
-  überschritten wäre – etwa wenn gerade ein Lastwagen vorbeifährt oder jemand in
-  der Nachbarschaft den Kamin anheizt. Aussagekräftig wird die Messung erst über
-  längere Zeiträume.</p>
-
-  <h2>Was die Messung nicht leisten kann</h2>
-
-  <p>Die Station arbeitet mit einem optischen Sensor. Ein Ventilator saugt Luft
-  an, ein Laserstrahl durchleuchtet sie, und aus dem gestreuten Licht wird
-  berechnet, wie viele Teilchen welcher Größe unterwegs sind. Das ist ein
-  robustes und preiswertes Verfahren – aber es hat eine bekannte Schwäche.</p>
-
-  <p>Der Sensor kann nicht unterscheiden, ob ein Teilchen ein Staubkorn oder ein
-  Wassertröpfchen ist. Bei hoher Luftfeuchtigkeit lagern sich Wassermoleküle an
-  Partikel an und lassen sie anschwellen. Der Sensor misst dann zu hoch,
-  manchmal um ein Vielfaches. Ein verlässliches Erkennungszeichen dafür: Wenn
-  PM2.5 und PM10 fast identisch sind und die Werte nachts stark ansteigen, um am
-  Vormittag wieder zu fallen, misst der Sensor überwiegend Feuchte und nicht
-  Staub.</p>
-
-  <p>Diese Station ist deshalb <strong>keine amtliche Messstelle</strong>. Für
-  rechtsverbindliche Aussagen sind die Messnetze der Länder und des
-  Umweltbundesamtes zuständig, die mit erheblich aufwendigeren Referenzverfahren
-  arbeiten. Der Wert dieser Station liegt woanders: in der räumlichen Dichte
-  vieler solcher Geräte, in der Sichtbarkeit lokaler Unterschiede – und darin,
-  dass Messen hier nachvollziehbar und anfassbar wird.</p>
-
-  <h2>Das Projekt hinter der Station</h2>
-
-  <p>Die Messstation gehört zu einem Schülerprojekt von <?= $e($org) ?> in
-  <?= $e($place) ?>. In drei Kursen – Digital Tinkering, Lego Club und
-  Robotics – haben Kinder ein Semester lang gemeinsam an einer Miniaturstadt aus
-  Karton, Papier und funktionierender Elektronik gebaut.</p>
-
-  <p>Der rote Faden ist dabei immer derselbe:
-  <strong>Sensor → Messwert → Verarbeitung → Entscheidung → Aktor.</strong>
-  Ein Ultraschallsensor erkennt ein Fahrzeug, ein Mikrocontroller verarbeitet
-  das Signal, ein Servomotor öffnet die Schranke. Eine Solarzelle meldet, wo die
-  Sonne steht, und ein Motor dreht das Haus dorthin. Ein Lichtsensor lässt eine
-  Straßenlaterne angehen.</p>
-
-  <p>Die Feinstaubstation ist das reale Gegenstück zu diesen Modellen. Sie zeigt,
-  dass die gleiche Kette auch außerhalb des Klassenraums funktioniert und dass
-  Sensorik keine technische Spielerei ist: Sie macht etwas sichtbar, das man
-  weder sehen noch riechen kann, und liefert damit die Grundlage für
-  Entscheidungen – wann man lüftet, wo man joggt, welche Route Kinder zur Schule
-  nehmen.</p>
-
-  <p>Die Kinder bauen diese Station nicht selbst. Sie ist ein
-  Anschauungsobjekt, an dem sichtbar wird, wohin die kleinen Experimente führen
-  können. Aufgebaut ist sie bewusst offen: Wer nachfragt, bekommt jedes Kabel
-  erklärt.</p>
-
-  <h2>Warum hier auch Ausfälle dokumentiert werden</h2>
-
-  <p>Ungewöhnlich an dieser Seite ist, dass sie ihre eigenen Lücken zeigt. Die
-  Station hängt an einer Mobilfunkverbindung mit knappem Datenvolumen und ist
-  Wind, Regen und Hitze ausgesetzt. Sie fällt gelegentlich aus.</p>
-
-  <p>Das zu verschweigen wäre die einfachere Lösung gewesen. Aber zu einer
-  ehrlichen Messung gehört die Auskunft darüber, wann nicht gemessen wurde – und
-  der Umgang mit Fehlern ist ohnehin der lehrreichste Teil solcher Projekte.
-  Neben der Seilbahnwinde in der Miniaturstadt lag während der Ausstellung ein
-  Blatt mit der Überschrift „Troubleshooting the Cable Car“. Es erzählte, was
-  nicht funktioniert hat und wie der Fehler Schritt für Schritt gefunden wurde.
-  Die Ausfallstatistik auf dieser Seite ist dasselbe in digitaler Form.</p>
-
-  <h2>Häufige Fragen</h2>
-
-  <h3>Warum ist PM10 immer größer als PM2.5?</h3>
-  <p>Weil PM10 die kleineren Teilchen mit einschließt. PM10 bedeutet „alle
-  Teilchen bis 10 Mikrometer“, und die Teilchen bis 2,5 Mikrometer gehören dazu.
-  Liegen beide Werte dicht beieinander, besteht der Staub fast nur aus sehr
-  feinen Partikeln – oder der Sensor misst Luftfeuchtigkeit.</p>
-
-  <h3>Ab welchem Wert wird es kritisch?</h3>
-  <p>Für einen einzelnen Momentanwert lässt sich das nicht sagen, weil alle
-  Richt- und Grenzwerte Mittelwerte über einen Tag oder ein Jahr sind. Als grobe
-  Orientierung: Tagesmittelwerte unter 15 µg/m³ (PM2.5) gelten nach WHO als
-  unbedenklich, ab 25 µg/m³ wird der bisherige EU-Grenzwert erreicht.</p>
-
-  <h3>Wo finde ich die Rohdaten?</h3>
-  <p>Die Station sendet ihre Messwerte an
-  <a href="https://sensor.community/" rel="noopener">Sensor.Community</a>, ein
-  weltweites Netz aus mehreren tausend selbstgebauten Messstationen. Alle Daten
-  dort stehen unter einer freien Lizenz und können von jedem heruntergeladen und
-  ausgewertet werden.</p>
-
-  <h3>Kann ich selbst so eine Station bauen?</h3>
-  <p>Ja. Die Bauanleitung von Sensor.Community ist frei verfügbar, die Bauteile
-  kosten etwa 50 Euro, und der Aufbau ist ohne Löten möglich. Nötig sind ein
-  Mikrocontroller, ein Feinstaubsensor und ein WLAN in Reichweite.</p>
-
-</article>
-
-<footer>
-  <p>
-    Ein Schülerprojekt von
-    <a href="<?= $e($cfg['link_home'] ?? '#') ?>" rel="noopener"><?= $e($org) ?></a>
-    · <a href="<?= $e($cfg['link_project'] ?? '#') ?>" rel="noopener">Über das Projekt</a>
-    · <a href="<?= $e($cfg['link_imprint'] ?? '#') ?>" rel="noopener">Impressum</a>
-    · <a href="<?= $e($cfg['link_privacy'] ?? '#') ?>" rel="noopener">Datenschutz</a>
-  </p>
-  <p class="small">
-    Messwerte über <a href="https://sensor.community/" rel="noopener">Sensor.Community</a>.
-    Diese Station ist keine amtliche Messstelle; die Werte sind orientierende
-    Angaben und für rechtsverbindliche Aussagen nicht geeignet.
-  </p>
-</footer>
-
-</div>
+<?php am_page_end(false); ?>
 
 <!-- defer: die Diagramm-Bibliotheken blockieren den Seitenaufbau nicht mehr.
      Das verbessert die Ladezeit und damit auch die Bewertung durch
@@ -725,18 +461,125 @@ if ($ssrWhen !== null) {
     ctx.restore();
   }
 
+  var OUTAGE_COLORS = {
+    sensor:  'rgba(217,72,15,0.22)',    // Station hat nichts geliefert
+    source:  'rgba(232,161,58,0.28)',   // Sensor.Community nicht erreichbar
+    monitor: 'rgba(120,120,120,0.22)'   // Monitor lief nicht
+  };
+  var OUTAGE_LABELS = {
+    sensor:  'Station lieferte nicht',
+    source:  'Sensor.Community gestört',
+    monitor: 'Monitor lief nicht'
+  };
+
   var outagePlugin = {
     id: 'outageBands',
     beforeDatasetsDraw: function (c) {
       // Feuchte zuerst, damit Ausfälle darüber liegen
       fillBands(c, humidBands, function () { return 'rgba(31,111,235,0.16)'; });
       fillBands(c, outages, function (o) {
-        return o.type === 'monitor'
-          ? 'rgba(120,120,120,0.22)'
-          : 'rgba(217,72,15,0.22)';
+        return OUTAGE_COLORS[o.type] || OUTAGE_COLORS.sensor;
       });
     }
   };
+
+  // ---- Phasen und Ereignisse (aus phasen.php) ------------------------
+  //
+  //   location  farbiger Streifen am oberen Rand mit Beschriftung
+  //   invalid   schraffierte Fläche, Kurve darin blass
+  //   outage    bekannter Ausfall: Beschriftung über der Lücke
+  //   event     senkrechte gestrichelte Linie mit Beschriftung
+  var phases = [];
+  var LOC_COLORS = ['rgba(47,158,68,0.55)', 'rgba(112,72,232,0.55)',
+                    'rgba(31,111,235,0.55)', 'rgba(232,89,12,0.55)'];
+
+  function invalidAt(ms) {
+    for (var i = 0; i < phases.length; i++) {
+      var p = phases[i];
+      if (p.type === 'invalid' && ms >= p.from * 1000 &&
+          ms <= (p.to || Date.now() / 1000) * 1000) return true;
+    }
+    return false;
+  }
+
+  var hatch = null;
+  function hatchPattern(ctx) {
+    if (hatch) return hatch;
+    var c = document.createElement('canvas');
+    c.width = c.height = 8;
+    var g = c.getContext('2d');
+    g.strokeStyle = 'rgba(150,150,150,0.35)';
+    g.lineWidth = 1.5;
+    g.beginPath(); g.moveTo(0, 8); g.lineTo(8, 0); g.stroke();
+    hatch = ctx.createPattern(c, 'repeat');
+    return hatch;
+  }
+
+  var phasePlugin = {
+    id: 'phases',
+    beforeDatasetsDraw: function (c) {
+      var inv = phases.filter(function (p) { return p.type === 'invalid'; });
+      if (!inv.length) return;
+      var pat = hatchPattern(c.ctx);
+      fillBands(c, inv.map(function (p) {
+        return { from: p.from, to: p.to || Date.now() / 1000 };
+      }), function () { return pat; });
+    },
+    afterDatasetsDraw: function (c) {
+      if (!phases.length) return;
+      var x = c.scales.x, area = c.chartArea, ctx = c.ctx;
+      if (!x || !area) return;
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(area.left, area.top - 20, area.right - area.left, area.bottom - area.top + 20);
+      ctx.clip();
+      ctx.font = '11px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
+      ctx.textBaseline = 'middle';
+
+      var locIdx = 0;
+      phases.forEach(function (p) {
+        var x1 = x.getPixelForValue(p.from * 1000);
+        var x2 = p.to ? x.getPixelForValue(p.to * 1000) : x1;
+        if (x2 < area.left || x1 > area.right) {
+          if (p.type === 'location') locIdx++;
+          return;
+        }
+        var cx1 = Math.max(x1, area.left), cx2 = Math.min(x2, area.right);
+
+        if (p.type === 'location') {
+          ctx.fillStyle = LOC_COLORS[locIdx++ % LOC_COLORS.length];
+          ctx.fillRect(cx1, area.top, Math.max(cx2 - cx1, 2), 14);
+          if (cx2 - cx1 > 60) {
+            ctx.fillStyle = '#fff';
+            ctx.fillText(p.label, cx1 + 6, area.top + 7);
+          }
+        } else if (p.type === 'event') {
+          ctx.strokeStyle = v('--muted');
+          ctx.setLineDash([4, 3]);
+          ctx.beginPath();
+          ctx.moveTo(x1, area.top + 16);
+          ctx.lineTo(x1, area.bottom);
+          ctx.stroke();
+          ctx.setLineDash([]);
+          ctx.fillStyle = v('--ink');
+          ctx.fillText(p.label, x1 + 4, area.top + 26);
+        } else if (p.type === 'invalid' || p.type === 'outage') {
+          if (cx2 - cx1 > 70) {
+            ctx.fillStyle = v('--muted');
+            ctx.fillText(p.label, cx1 + 6, area.top + 26);
+          }
+        }
+      });
+      ctx.restore();
+    }
+  };
+
+  // Kurvenabschnitte in ungültigen Zeiträumen blass zeichnen
+  function fadedIfInvalid(color) {
+    return function (seg) {
+      return invalidAt(seg.p0.parsed.x) ? 'rgba(140,140,140,0.45)' : color;
+    };
+  }
 
   // ---- Navigation in der Zeitachse --------------------------------------
   //
@@ -890,11 +733,13 @@ if ($ssrWhen !== null) {
           { label: 'PM2.5', data: [], borderColor: v('--pm25'),
             backgroundColor: v('--pm25'), borderWidth: 2,
             pointRadius: dynamicPointRadius, pointHoverRadius: 4,
-            tension: 0.25, spanGaps: false },
+            tension: 0.25, spanGaps: false,
+            segment: { borderColor: fadedIfInvalid(v('--pm25')) } },
           { label: 'PM10', data: [], borderColor: v('--pm10'),
             backgroundColor: v('--pm10'), borderWidth: 2,
             pointRadius: dynamicPointRadius, pointHoverRadius: 4,
-            tension: 0.25, spanGaps: false },
+            tension: 0.25, spanGaps: false,
+            segment: { borderColor: fadedIfInvalid(v('--pm10')) } },
           // Luftfeuchte auf eigener rechter Achse - dieselbe Zeitachse,
           // damit sich der Zusammenhang direkt ablesen lässt.
           { label: 'Luftfeuchte', yAxisID: 'yH', data: [],
@@ -952,7 +797,7 @@ if ($ssrWhen !== null) {
           }
         }
       },
-      plugins: [outagePlugin]
+      plugins: [outagePlugin, phasePlugin]
     });
   }
 
@@ -1254,7 +1099,7 @@ if ($ssrWhen !== null) {
     var rows = list.slice().reverse().map(function (o) {
       return '<tr><td>' + fmtTime(o.from) + '</td><td>' + fmtTime(o.to) +
              '</td><td>' + fmtDuration(o.secs) + '</td><td><span class="pill">' +
-             (o.type === 'monitor' ? 'Monitor lief nicht' : 'Sensor lieferte nicht') +
+             (OUTAGE_LABELS[o.type] || OUTAGE_LABELS.sensor) +
              '</span></td></tr>';
     }).join('');
     wrap.innerHTML =
@@ -1271,6 +1116,7 @@ if ($ssrWhen !== null) {
 
         outages    = d.outages || [];
         humidBands = d.humid || [];
+        phases     = d.phases || [];
 
         var a = [], b = [];
         (d.series || []).forEach(function (row) {

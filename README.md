@@ -111,6 +111,51 @@ Darüber erkennt sie, was sich geändert hat – nicht löschen.
 
 ---
 
+## Seiten
+
+| Adresse | Datei | Inhalt |
+|---|---|---|
+| `/` | `index.php` | Live-Messwerte, Diagramme, Ausfallstatistik |
+| `/aufbau` | `aufbau.php` | Bauteile, Datenweg, Mobilfunk-Tipps |
+| `/fehlersuche` | `fehlersuche.php` | Fehlertagebuch mit Zeitleiste |
+| `/feinstaub` | `feinstaub.php` | Feinstaub erklärt, Grenzwerte |
+
+Kurze Adressen ohne `.php` regelt die `.htaccess`. Kopf, Navigation und
+Fußzeile kommen aus `inc/layout.php`, die Gestaltung aus `assets/style.css`.
+
+**Phasen und Ereignisse** (Standorte, ungültige Messwerte, Reparaturen)
+stehen in `phasen.php`. Sie werden im Diagramm eingezeichnet und auf der
+Seite Fehlersuche als Zeitleiste ausgegeben. Einträge mit `'draft' => true`
+bleiben unsichtbar, bis sie bestätigt sind.
+
+---
+
+## Archiv-Import
+
+`import_archive.php` trägt Messwerte aus `archive.sensor.community` nach –
+für die Zeit vor dem Monitor und für Lücken, in denen nur die Live-API
+gestört war. Er arbeitet tageweise, merkt sich den Stand in der Tabelle
+`archive_days` und setzt abgebrochene Läufe fort.
+
+Einmalig im Browser, lädt sich selbst neu, bis alles erledigt ist:
+
+```
+https://DEINE-DOMAIN/airrohr-monitor/import_archive.php?token=DEIN-TOKEN&auto=1
+```
+
+Optional als nächtlicher KAS-Cronjob (z. B. täglich 4 Uhr), um Lücken der
+Vortage aufzufüllen:
+
+```
+https://DEINE-DOMAIN/airrohr-monitor/import_archive.php?token=DEIN-TOKEN&quiet=1
+```
+
+Startdaten in `config.php`: `archive_start` (Feinstaubsensor) und
+`archive_start_climate` (BME280). Fehlen sie, gelten 11.01.2026 bzw.
+11.08.2026.
+
+---
+
 ## Datensammlung einrichten
 
 Ohne regelmäßigen Auslöser sammelt der Monitor nur, wenn jemand das
