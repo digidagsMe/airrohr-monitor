@@ -42,6 +42,7 @@ $files = [
     'aufbau'      => [__DIR__ . '/aufbau.php'],
     'fehlersuche' => [__DIR__ . '/fehlersuche.php', __DIR__ . '/phasen.php'],
     'feinstaub'   => [__DIR__ . '/feinstaub.php'],
+    'microbit'    => [__DIR__ . '/microbit.php'],
 ];
 $urls = [['loc' => am_abs_url('live'), 'lastmod' => $lastmod, 'freq' => 'hourly', 'prio' => '1.0']];
 foreach ($files as $slug => $fs) {

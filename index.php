@@ -413,6 +413,8 @@ am_page_start([
       <span>Was schiefging, woran man es erkannt hat und wie es behoben wurde.</span></a>
     <a href="<?= h(am_link('feinstaub')) ?>"><strong>Feinstaub erklärt</strong>
       <span>PM2.5 und PM10, Quellen, Grenzwerte und die Grenzen der Messung.</span></a>
+    <a href="<?= h(am_link('microbit')) ?>"><strong>micro:bit-Projekt</strong>
+      <span>Selbst messen: Luftampel mit micro:bit und Gassensor MQ135.</span></a>
   </div>
 </section>
 

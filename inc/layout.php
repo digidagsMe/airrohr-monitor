@@ -27,6 +27,7 @@ function am_pages(): array
         'aufbau'      => ['nav' => 'Aufbau',            'path' => 'aufbau'],
         'fehlersuche' => ['nav' => 'Fehlersuche',       'path' => 'fehlersuche'],
         'feinstaub'   => ['nav' => 'Feinstaub erklärt', 'path' => 'feinstaub'],
+        'microbit'    => ['nav' => 'micro:bit-Projekt', 'path' => 'microbit'],
     ];
 }
 

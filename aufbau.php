@@ -56,6 +56,11 @@ am_page_start([
   Dinge schiefgehen? Davon erzählt die Seite
   <a href="<?= h(am_link('fehlersuche')) ?>">Fehlersuche</a>.</p>
 
+  <p>Wer selbst messen möchte, kann das mit einem micro:bit und einem
+  Gassensor tun. Ein Schüler hat das nach unserem Unterrichtsmaterial schon
+  allein umgesetzt: <a href="<?= h(am_link('microbit')) ?>">Luftqualität messen
+  mit dem micro:bit</a>.</p>
+
   <p>Nach einer Erprobung im Schulgebäude misst die Station ab Februar 2026
   draußen am Fenster der Schule.
   In den Sommerferien kam sie zum Ausbauen und Testen in einen Garten, nach einem

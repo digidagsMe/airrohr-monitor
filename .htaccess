@@ -4,10 +4,10 @@
 <IfModule mod_rewrite.c>
     RewriteEngine On
 
-    RewriteRule ^(aufbau|fehlersuche|feinstaub)/?$ $1.php [L,QSA]
+    RewriteRule ^(aufbau|fehlersuche|feinstaub|microbit)/?$ $1.php [L,QSA]
 
     # Aufrufe mit .php dauerhaft auf die kurzen Adressen umleiten,
     # damit Suchmaschinen nur eine Fassung jeder Seite sehen
-    RewriteCond %{THE_REQUEST} \s/[^?\s]*/(aufbau|fehlersuche|feinstaub)\.php[\s?]
-    RewriteRule ^(aufbau|fehlersuche|feinstaub)\.php$ $1 [R=301,L]
+    RewriteCond %{THE_REQUEST} \s/[^?\s]*/(aufbau|fehlersuche|feinstaub|microbit)\.php[\s?]
+    RewriteRule ^(aufbau|fehlersuche|feinstaub|microbit)\.php$ $1 [R=301,L]
 </IfModule>
