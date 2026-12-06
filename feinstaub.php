@@ -154,9 +154,9 @@ am_page_start([
   <p>Liegen PM2.5 und PM10 fast gleichauf, ist das ein Warnzeichen. Lange haben
   wir dafür die Luftfeuchte verantwortlich gemacht – bis die Messdaten das
   widerlegt haben: Das Muster blieb auch bei trockener Luft bestehen. Die
-  Ursache lag am Aufbau des Sensors selbst. Wie wir das herausgefunden haben,
-  steht auf der Seite
-  <a href="<?= h(am_link('fehlersuche', 'ansaugung')) ?>">Fehlersuche</a>.</p>
+  Ursache war eine zu niedrige Versorgungsspannung: Der Sensor lief mit 3 statt
+  mit 5 Volt. Wie wir das herausgefunden haben, steht auf der Seite
+  <a href="<?= h(am_link('fehlersuche', 'falsche-werte')) ?>">Fehlersuche</a>.</p>
 
   <h3>Keine amtliche Messung</h3>
 

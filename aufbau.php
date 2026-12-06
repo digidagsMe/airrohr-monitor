@@ -56,9 +56,10 @@ am_page_start([
   Dinge schiefgehen? Davon erzählt die Seite
   <a href="<?= h(am_link('fehlersuche')) ?>">Fehlersuche</a>.</p>
 
-  <p>Ein halbes Jahr lang hing die Station an der Außenwand der Schule. Im
-  Sommer 2026 kam sie an einen privaten Teststandort, um sie auszubauen und
-  über längere Zeit zu erproben.</p>
+  <p>Bis zu den Sommerferien 2026 hing die Station an der Außenwand der Schule.
+  In den Ferien kam sie zum Ausbauen und Testen in einen Garten, nach einem
+  Sensortausch im November für einige Wochen in eine Wohnung. Seit dem
+  26. November 2026 misst sie wieder an der Schule.</p>
 
   <h2 id="bauteile">Die Bauteile</h2>
 
@@ -92,19 +93,21 @@ am_page_start([
   <h3>Verkabelung</h3>
 
   <p>Der SDS011 hängt an den Anschlüssen <code>D1</code> und <code>D2</code> des
-  NodeMCU und bekommt 5 Volt. Der BME280 wird über I²C angeschlossen – bei der
+  NodeMCU und muss mit <strong>5 Volt</strong> versorgt werden – beim NodeMCU über
+  den Anschluss <code>VIN</code> bzw. <code>VU</code>, nicht über <code>3V</code>.
+  Mit 3 Volt misst er weiter, aber falsch; das war bei uns die Ursache für
+  monatelang unbrauchbare Werte. Der BME280 wird über I²C angeschlossen – bei der
   airRohr-Firmware allerdings nicht wie sonst bei ESP8266-Boards üblich an
   D1/D2, sondern an <code>D3</code> (SDA) und <code>D4</code> (SCL), weil D1 und
   D2 schon vom Feinstaubsensor belegt sind. Versorgt wird er mit 3,3 Volt.
   Über diesen Unterschied stolpern viele, die nach einer allgemeinen
   BME280-Anleitung vorgehen.</p>
 
-  <p>Ein Detail, das wichtiger ist, als es aussieht: <strong>Der Ansaugschlauch
-  des Feinstaubsensors muss frei bleiben.</strong> Wird er verengt – etwa weil
-  Kabel hindurchgeführt werden –, stimmt der Luftstrom nicht mehr, und die
-  Messwerte werden unbrauchbar. Auch bei unserer Station war die Ansaugung
-  zeitweise verengt – mehr dazu auf der Seite
-  <a href="<?= h(am_link('fehlersuche', 'ansaugung')) ?>">Fehlersuche</a>.</p>
+  <p>Außerdem gilt: <strong>Der Ansaugschlauch des Feinstaubsensors muss frei
+  bleiben.</strong> Wird er verengt – etwa weil Kabel hindurchgeführt werden –,
+  stimmt der Luftstrom nicht mehr. Wie wir den Spannungsfehler gefunden haben,
+  steht auf der Seite
+  <a href="<?= h(am_link('fehlersuche', 'falsche-werte')) ?>">Fehlersuche</a>.</p>
 
   <?= am_kids(
       '<p>Die Station hat zwei Sensoren. Der eine zählt Staubkrümel in der Luft, '

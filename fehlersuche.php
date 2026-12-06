@@ -136,44 +136,54 @@ am_page_start([
       'Gelernt'      => 'Ein Messwert, der „vernünftig aussieht", kann trotzdem falsch sein. Gegenprüfen mit einer zweiten Quelle deckt solche Fehler auf.',
   ]) ?>
 
-  <h3 id="ansaugung">3. Monatelang falsche Messwerte</h3>
+  <h3 id="falsche-werte">3. Monatelang falsche Messwerte</h3>
 
-  <p>Der hartnäckigste Fehler. Von August bis Mitte November 2026 lagen die
-  Feinstaubwerte weit über allem, was in <?= h($place) ?> realistisch ist – im
-  Monatsmittel teils über 100 µg/m³. Auffällig war außerdem, dass PM2.5 und
-  PM10 fast gleich hoch waren.</p>
+  <p>Der hartnäckigste Fehler. Ab August 2026 lagen die Feinstaubwerte weit
+  über allem, was in <?= h($place) ?> realistisch ist – im Monatsmittel teils
+  über 100 µg/m³. Auffällig war außerdem, dass PM2.5 und PM10 fast gleich hoch
+  waren. Bei einem korrekt arbeitenden Sensor liegt PM10 meist deutlich über
+  PM2.5.</p>
 
-  <p>Die erste Vermutung war <strong>Luftfeuchtigkeit</strong>: Optische Sensoren
-  messen bei feuchter Luft zu hoch, und PM-Werte, die fast gleichauf liegen,
-  gelten als typisches Zeichen dafür. Um das zu prüfen, bekam die Station einen
-  zweiten Sensor für Temperatur und Luftfeuchte.</p>
-
-  <p>Die Prüfung fiel anders aus als erwartet: Auch in Zeiten mit trockener Luft
+  <p><strong>Vermutung 1: Luftfeuchtigkeit.</strong> Optische Sensoren messen bei
+  feuchter Luft zu hoch, und PM-Werte, die fast gleichauf liegen, gelten als
+  typisches Zeichen dafür. Um das zu prüfen, bekam die Station einen zweiten
+  Sensor für Temperatur und Luftfeuchte. Das Ergebnis: Auch bei trockener Luft
   – unter 80 % relativer Feuchte – blieb das Verhältnis von PM10 zu PM2.5 bei
-  etwa 1,1. Bei korrekt arbeitendem Sensor liegt es in der Regel deutlich höher.
-  Die Feuchte-Vermutung war damit widerlegt.</p>
+  etwa 1,1. Die Vermutung war damit widerlegt.</p>
 
-  <p>Die zweite Vermutung betraf den <strong>Aufbau</strong>: Beim Einbau des
-  zweiten Sensors wurden dessen Kabel durch einen Luftschlauch des
-  Feinstaubsensors geführt, und ein Pappbecher als Wetterschutz verengte die
-  Öffnung. Ein optischer Sensor braucht aber einen gleichmäßigen Luftstrom, um
-  Teilchengrößen richtig zu bestimmen.</p>
+  <p><strong>Vermutung 2: gestörter Luftstrom.</strong> Beim Einbau des zweiten
+  Sensors wurden dessen Kabel durch einen Luftschlauch des Feinstaubsensors
+  geführt, und ein Pappbecher als Wetterschutz verengte die Öffnung. Das hätte
+  gepasst – aber die Daten zeigten, dass die Werte schon vor diesem Umbau
+  falsch waren. Eine Erklärung, die gut passt, aber nicht ganz.</p>
 
-  <p>Die Daten zeigen allerdings auch: Die Werte waren schon vor diesem Umbau
-  auffällig. Kabel und Becher können also nicht die einzige Ursache gewesen
-  sein. Auch das ist ein typischer Moment bei der Fehlersuche – eine
-  Erklärung passt gut, aber nicht ganz.</p>
+  <p><strong>Ein neuer Sensor – derselbe Fehler.</strong> Nach dem Ausfall im
+  September (siehe unten) wurde der Feinstaubsensor Anfang November
+  ausgetauscht und zum Testen in einer Wohnung betrieben. Auch der neue Sensor
+  maß zu hoch, mit genau demselben Muster. Damit war klar: Am Sensor selbst
+  konnte es nicht liegen. Die Ursache musste etwas sein, das alter und neuer
+  Sensor gemeinsam hatten.</p>
 
-  <p>Am 18. November 2026 wurde die Station überarbeitet. Seit dem 19. November
-  liefert sie wieder plausible Werte: im Dezember im Mittel um 11 µg/m³ PM2.5,
-  und PM10 liegt wieder zwei- bis dreimal so hoch wie PM2.5.</p>
+  <p><strong>Die Lösung: die Stromversorgung.</strong> Der Feinstaubsensor hing an
+  3 Volt. Er ist aber für 5 Volt gebaut. Mit zu niedriger Spannung dreht sein
+  Lüfter langsamer und die Elektronik arbeitet außerhalb ihrer Vorgaben – der
+  Sensor liefert dann zwar Zahlen, aber keine verlässlichen. Am
+  18. November 2026 wurde er auf 5 Volt umgeklemmt. Seitdem sind die Werte
+  deutlich niedriger, und PM10 liegt wieder zwei- bis dreimal so hoch wie
+  PM2.5.</p>
+
+  <p>Die Messwerte aus dem Sommer zeigen dasselbe Muster wie die vom November.
+  Vermutlich lief also schon der alte Sensor mit zu niedriger Spannung.</p>
 
   <?= am_case([
       'Symptom'      => 'Unrealistisch hohe Werte, PM2.5 und PM10 fast gleich hoch.',
-      'Vermutung 1'  => 'Luftfeuchtigkeit – <em>widerlegt</em>: Das Muster blieb auch bei trockener Luft bestehen.',
-      'Vermutung 2'  => 'Gestörter Luftstrom am Sensor, unter anderem durch Kabel im Schlauch und einen Pappbecher. Passt, erklärt aber nicht den Beginn.',
-      'Kontrolle'    => 'Nach der Überarbeitung am 18. November sind die Werte plausibel und das Verhältnis der beiden Größenklassen normal.',
-      'Gelernt'      => 'Eine Vermutung ist erst dann richtig, wenn die Daten sie bestätigen. Die erste Erklärung, die einem einfällt, ist nicht immer die richtige – und eine widerlegte Vermutung ist auch ein Ergebnis.',
+      'Vermutung 1'  => 'Luftfeuchtigkeit – <em>widerlegt</em>: Das Muster blieb auch bei trockener Luft.',
+      'Vermutung 2'  => 'Gestörter Luftstrom durch Kabel und Becher – <em>passt nicht ganz</em>: Die Werte waren schon vorher falsch.',
+      'Gegenprobe'   => 'Ein neuer Sensor zeigte denselben Fehler. Also lag es nicht am Sensor, sondern an seiner Umgebung.',
+      'Ursache'      => 'Versorgungsspannung 3 Volt statt der vorgeschriebenen 5 Volt.',
+      'Lösung'       => 'Am 18. November auf 5 Volt umgeklemmt.',
+      'Kontrolle'    => 'Seit dem 19. November plausible Werte; im Dezember an der Schule im Mittel um 11 µg/m³ PM2.5.',
+      'Gelernt'      => 'Erst im Datenblatt nachsehen, was ein Bauteil braucht. Und: Ein Bauteil zu tauschen hilft nicht, wenn der Fehler drumherum liegt – aber der Tausch kann genau das beweisen.',
   ]) ?>
 
   <p>Im <a href="./">Diagramm</a> ist dieser Zeitraum schraffiert und die Kurve
@@ -181,20 +191,27 @@ am_page_start([
   erkennen, wie ein Messfehler aussieht.</p>
 
   <?= am_kids(
-      '<p>Stell dir vor, du willst zählen, wie viele Autos an deinem Fenster '
-    . 'vorbeifahren – aber jemand hat einen Vorhang halb davorgehängt. Dann '
-    . 'zählst du falsch, obwohl du dir ganz viel Mühe gibst. So ähnlich ging es '
-    . 'wohl unserem Sensor: Er bekam nicht richtig Luft. Wir haben zuerst etwas ganz anderes '
-    . 'vermutet. Erst als wir die Zahlen genau angeschaut haben, kam die '
-    . 'richtige Spur.</p>',
+      '<p>Kennst du einen Spielzeug-Ventilator mit fast leeren Batterien? Er '
+    . 'dreht sich noch – aber viel langsamer als sonst. So ging es unserem '
+    . 'Feinstaubsensor: Er bekam zu wenig Strom. Er hat trotzdem weiter '
+    . 'gemessen und Zahlen geschickt. Die Zahlen sahen ganz normal aus, '
+    . 'waren aber falsch.</p>'
+    . '<p>Wir haben zuerst an Nebel gedacht, dann an einen verstopften '
+    . 'Schlauch, dann einen neuen Sensor eingebaut. Erst als auch der neue '
+    . 'falsch gemessen hat, kam die richtige Spur: der Strom.</p>',
       'Für Kinder erklärt'
   ) ?>
 
   <h3 id="ausfall-herbst">4. Sieben Wochen Funkstille im Herbst</h3>
 
-  <p>Vom 10. September bis zum 1. November 2026 hat die Station 52 Tage lang
-  keine Messwerte gesendet. Die Ursache ist noch nicht abschließend geklärt;
-  wir ergänzen sie hier, sobald sie feststeht.</p>
+  <p>Am 10. September 2026 fiel der Feinstaubsensor aus, die Station sendete
+  keine Messwerte mehr. Am 2. November wurde er durch einen neuen ersetzt.
+  Warum der alte Sensor ausgefallen ist, wissen wir nicht sicher. Der neue
+  Sensor half aber, den Fehler aus Fall 3 zu finden.</p>
+
+  <p>Nach dem Austausch lief die Station gut drei Wochen zum Testen in einer
+  Wohnung. Am 25. November wurde das Gehäuse noch einmal geklebt, und seit dem
+  26. November misst sie wieder durchgehend an der Schule.</p>
 
   <h3 id="intervalle">5. Fehlalarme durch falsch berechnete Zeiten</h3>
 
@@ -247,6 +264,8 @@ am_page_start([
     die man allein nicht bemerkt.</li>
     <li><strong>Vermutungen prüfen statt glauben.</strong> Die Erklärung
     „Luftfeuchtigkeit" klang überzeugend und war trotzdem falsch.</li>
+    <li><strong>Ins Datenblatt schauen.</strong> Ein Sensor, der mit der falschen
+    Spannung läuft, misst weiter – nur eben falsch. Das merkt man ihm nicht an.</li>
     <li><strong>Den Weg der Daten kennen.</strong> Sensor, Mikrocontroller, Router,
     Mobilfunk, Server, Website – an jeder Station kann etwas schiefgehen.</li>
     <li><strong>Fehler aufschreiben.</strong> Diese Seite ist das Fehlertagebuch
