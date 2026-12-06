@@ -37,7 +37,7 @@ am_page_start([
   <p>Die Messstation gehört zu einem Schülerprojekt von
   <?= h($cfg['organisation'] ?? 'DIGIdags') ?> in <?= h($place) ?>. In den
   Kursen Digital Tinkering, Lego Club und Robotics haben Kinder der 4. und
-  5. Klasse ein Semester lang an
+  5. Klasse im Sommersemester 2026 an
   <a href="<?= h($cfg['link_project'] ?? '#') ?>" rel="noopener"><em>Miniville</em></a>
   gebaut – einer Miniaturstadt aus Karton, Papier und funktionierender
   Elektronik.</p>

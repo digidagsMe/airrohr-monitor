@@ -117,18 +117,8 @@ return [
     'link_privacy'    => 'https://digidags.me/datenschutz',
     'organisation'    => 'DIGIdags',
 
-    // Kurzbeschreibung unter dem Titel. Einfaches HTML ist erlaubt.
-    'project_intro' =>
-        'Diese Messstation gehört zu einem Schülerprojekt von '
-        . '<a href="https://digidags.org/openlab26" target="_blank" rel="noopener">DIGIdags</a>. '
-        . 'In den Kursen Digital Tinkering, Lego Club und Robotics haben Kinder ein Semester lang '
-        . 'an <em>Miniville</em> gebaut – einer Miniaturstadt aus Karton, Papier und funktionierender '
-        . 'Elektronik. Es geht dabei immer um dieselbe Kette: '
-        . '<strong>Sensor → Messwert → Verarbeitung → Aktor.</strong> '
-        . 'Ein Ultraschallsensor öffnet eine Schranke, eine Solarzelle dreht ein Haus zur Sonne. '
-        . 'Der Feinstaubsensor ist das reale Gegenstück dazu: Er misst im Dauerbetrieb die '
-        . 'Luftqualität im Freien und zeigt, dass Sensorik keine Spielerei ist, sondern '
-        . 'Umweltbedingungen sichtbar macht.',
+    // Die Einleitung auf der Startseite steht seit Dezember 2026 in index.php
+    // und wird im Repository gepflegt. 'project_intro' wird nicht mehr gelesen.
 
     // ---------------------------------------------------------------
     // Abfrage-Intervall

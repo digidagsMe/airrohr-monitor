@@ -90,7 +90,18 @@ if (($_GET['api'] ?? '') === 'series') {
 $showDetails = (bool) ($cfg['show_sensor_details'] ?? false);
 $title       = htmlspecialchars((string) ($cfg['public_title'] ?? 'Feinstaub-Messstation'), ENT_QUOTES, 'UTF-8');
 $heading     = htmlspecialchars((string) ($cfg['public_heading'] ?? 'Feinstaub-Messstation'), ENT_QUOTES, 'UTF-8');
-$intro       = (string) ($cfg['project_intro'] ?? '');
+// Einleitung: im Repository gepflegt, nicht mehr in config.php
+$intro = 'Diese Messstation gehört zu einem Schülerprojekt von '
+    . '<a href="' . h($cfg['link_project'] ?? 'https://digidags.org/openlab26') . '" rel="noopener">'
+    . h($cfg['organisation'] ?? 'DIGIdags') . '</a>. '
+    . 'In den Kursen Digital Tinkering, Lego Club und Robotics haben Kinder im Sommersemester 2026 '
+    . 'an <em>Miniville</em> gebaut – einer Miniaturstadt aus Karton, Papier und funktionierender '
+    . 'Elektronik. Es geht dabei immer um dieselbe Kette: '
+    . '<strong>Sensor → Messwert → Verarbeitung → Aktor.</strong> '
+    . 'Ein Ultraschallsensor öffnet eine Schranke, eine Solarzelle dreht ein Haus zur Sonne. '
+    . 'Der Feinstaubsensor ist das reale Gegenstück dazu: Er misst im Dauerbetrieb die '
+    . 'Luftqualität im Freien und zeigt, dass Sensorik keine Spielerei ist, sondern '
+    . 'Umweltbedingungen sichtbar macht.';
 $label       = $showDetails
     ? htmlspecialchars((string) ($cfg['sensor_label'] ?? ''), ENT_QUOTES, 'UTF-8')
     : '';
