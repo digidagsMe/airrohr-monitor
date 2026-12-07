@@ -169,6 +169,8 @@ function am_page_start(array $p): void
 <meta name="twitter:title" content="<?= h($title) ?>">
 <meta name="twitter:description" content="<?= h($descr) ?>">
 <meta name="theme-color" content="#1f6feb">
+<link rel="icon" href="favicon.ico" sizes="any">
+<link rel="icon" href="assets/img/favicon-64.png" type="image/png">
 <link rel="stylesheet" href="assets/style.css?v=<?= (int) $cssVer ?>">
 <?= $p['head'] ?? '' ?>
 <script type="application/ld+json"><?= json_encode($ld, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) ?></script>
