@@ -161,6 +161,16 @@ am_page_start([
 
   <h2 id="datenweg">Der Weg der Daten</h2>
 
+  <figure>
+    <a href="assets/img/datenweg-messstation.png"><img
+      src="assets/img/datenweg-messstation.png" width="1600" height="463" loading="lazy"
+      alt="Übersicht in drei Schritten: Sammeln – der Feinstaubsensor SDS011 misst Staubkörnchen mit Lüfter, Laser und Lichtsensor; Übertragen – per Kabel zum ESP8266, per WLAN zum Router mit IoT-SIM-Karte, per Mobilfunk zum Server; Darstellen – farbige Waben auf der Karte von Sensor.Community"
+      style="width:100%;height:auto;border:1px solid var(--line);border-radius:10px"></a>
+    <figcaption>Sammeln, übertragen, darstellen – Ausschnitt aus einem Arbeitsblatt
+    unseres Kurses (zum Vergrößern anklicken). Wie dieselbe Kette mit einem
+    micro:bit aussieht, zeigt das <a href="<?= h(am_link('microbit', 'wer-macht-was')) ?>">micro:bit-Projekt</a>.</figcaption>
+  </figure>
+
   <p>Am Standort gibt es kein WLAN, deshalb geht die Station über Mobilfunk ins
   Internet:</p>
 
