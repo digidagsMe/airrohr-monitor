@@ -111,7 +111,13 @@ am_page_start([
     . '</ol>'
     . '<p>Und noch ein Trick: Wenn du deine Handschuhe verloren hast, gehst du '
     . 'den Weg zurück, den du gekommen bist. Bei unserer Station sind wir den '
-    . 'Weg der Messwerte zurückgegangen – vom Bildschirm bis zum Sensor.</p>',
+    . 'Weg der Messwerte zurückgegangen – vom Bildschirm bis zum Sensor.</p>'
+    . '<p><strong>Und der allererste Tipp aus unserem Kurs:</strong> Wenn im '
+    . 'Digital Tinkering etwas nicht läuft, kennen alle schon die erste Frage, '
+    . 'bevor sie gestellt wird: „Hast du auch den Strom eingeschaltet?“ Meistens '
+    . 'lachen wir dann – und ziemlich oft war es genau das. Bei unserer '
+    . 'Messstation lag es übrigens auch am Strom: Er war zwar eingeschaltet, '
+    . 'aber der Sensor bekam 3 statt 5 Volt.</p>',
       'Tipps zur Fehlersuche – von Kindern, die programmieren'
   ) ?>
 
