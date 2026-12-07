@@ -116,8 +116,9 @@ am_page_start([
     . 'Digital Tinkering etwas nicht läuft, kennen alle schon die erste Frage, '
     . 'bevor sie gestellt wird: „Hast du auch den Strom eingeschaltet?“ Meistens '
     . 'lachen wir dann – und ziemlich oft war es genau das. Bei unserer '
-    . 'Messstation lag es übrigens auch am Strom: Er war zwar eingeschaltet, '
-    . 'aber der Sensor bekam 3 statt 5 Volt.</p>',
+    . 'Messstation kam noch eine zweite Frage dazu: „Bekommt es auch genug '
+    . 'Strom?“ Der Sensor war nämlich eingeschaltet, hat aber zu wenig '
+    . 'bekommen – 3 statt 5 Volt. Deshalb hat er falsch gemessen.</p>',
       'Tipps zur Fehlersuche – von Kindern, die programmieren'
   ) ?>
 
