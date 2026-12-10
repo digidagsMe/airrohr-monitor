@@ -126,8 +126,9 @@ am_page_start([
   </table>
 
   <p>Gut ein Drittel davon entfällt auf Router und SIM-Karte – sie sind nur
-  nötig, weil am Standort kein WLAN zur Verfügung steht. Wo es WLAN gibt, kommt
-  man deutlich günstiger weg. Nicht eingerechnet ist der zweite Feinstaubsensor,
+  nötig, weil am Standort kein zuverlässiges WLAN zur Verfügung steht – der
+  Gastzugang des Schul-WLANs läuft sehr unzuverlässig. Wo es stabiles WLAN gibt,
+  kommt man deutlich günstiger weg. Nicht eingerechnet ist der zweite Feinstaubsensor,
   den wir im November 2026 nach dem
   <a href="<?= h(am_link('fehlersuche', 'ausfall-herbst')) ?>">Ausfall im Herbst</a>
   einbauen mussten.</p>
@@ -171,8 +172,9 @@ am_page_start([
     micro:bit aussieht, zeigt das <a href="<?= h(am_link('microbit', 'wer-macht-was')) ?>">micro:bit-Projekt</a>.</figcaption>
   </figure>
 
-  <p>Am Standort gibt es kein WLAN, deshalb geht die Station über Mobilfunk ins
-  Internet:</p>
+  <p>Am Standort gibt es zwar das WLAN der Schule, wir können aber nur den
+  Gastzugang nutzen, und der läuft sehr unzuverlässig. Deshalb geht die Station
+  über Mobilfunk ins Internet:</p>
 
   <ol>
     <li>Der <strong>SDS011</strong> und der <strong>BME280</strong> messen.</li>
