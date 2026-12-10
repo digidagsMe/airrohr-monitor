@@ -83,6 +83,10 @@ function ai_sources(): array
             'start' => (string) ($cfg['archive_start_climate'] ?? '2026-08-11'),
         ];
     }
+    // Vergleichsstationen (fremde Sensoren), Art "ref:<Sensor-ID>"
+    foreach (am_ref_sensors() as $s) {
+        $out['ref:' . $s['id']] = ['id' => $s['id'], 'type' => $s['type'], 'start' => $s['start']];
+    }
     return $out;
 }
 
@@ -216,11 +220,18 @@ function ai_import_day(string $day, string $kind, array $src): array
     // Doppelte Werte vermeiden: Ein Messwert gilt als vorhanden, wenn
     // innerhalb von 30 Sekunden schon einer gespeichert ist (z. B. aus
     // der Live-Abfrage).
+    $isRef = strncmp($kind, 'ref:', 4) === 0;
     if ($kind === 'pm') {
         $ins = $db->prepare(
             'INSERT INTO measurements (ts, pm25, pm10)
              SELECT ?, ?, ? WHERE NOT EXISTS
                (SELECT 1 FROM measurements WHERE ts BETWEEN ? AND ?)'
+        );
+    } elseif ($isRef) {
+        $ins = $db->prepare(
+            'INSERT INTO ref_climate (sensor_id, ts, temp, humidity)
+             SELECT ?, ?, ?, ? WHERE NOT EXISTS
+               (SELECT 1 FROM ref_climate WHERE sensor_id = ? AND ts BETWEEN ? AND ?)'
         );
     } else {
         $ins = $db->prepare(
@@ -259,6 +270,13 @@ function ai_import_day(string $day, string $kind, array $src): array
                     continue;
                 }
                 $ins->execute([$ts, $p25, $p10, $ts - 30, $ts + 30]);
+            } elseif ($isRef) {
+                $t = $val($r, 'temperature');
+                $h = $val($r, 'humidity');
+                if ($t === null && $h === null) {
+                    continue;
+                }
+                $ins->execute([$src['id'], $ts, $t, $h, $src['id'], $ts - 30, $ts + 30]);
             } else {
                 $t = $val($r, 'temperature');
                 $h = $val($r, 'humidity');

@@ -34,6 +34,24 @@ function am_tl_date(array $p): string
 
 $phases = am_phases();
 
+// Luftfeuchte-Vergleich: eigener BME280 gegen Nachbarstationen,
+// Stundenmittel seit dem Umzug nach draussen (hoechstens 60 Tage).
+$rhCompare = null;
+if (am_has_climate() && am_ref_sensors()) {
+    try {
+        $rhFrom = max((int) strtotime('2026-11-26 00:00'), time() - 60 * 86400);
+        $toXY   = static fn (array $rows, int $col) => array_map(
+            static fn ($r) => ['x' => $r[0] * 1000, 'y' => $r[$col]], $rows
+        );
+        $rhCompare = [['label' => 'Unsere Station', 'data' => $toXY(am_climate_series($rhFrom, 3600), 2)]];
+        foreach (am_ref_sensors() as $s) {
+            $rhCompare[] = ['label' => $s['label'], 'data' => $toXY(am_ref_series($s['id'], $rhFrom, 3600), 1)];
+        }
+    } catch (Throwable $e) {
+        $rhCompare = null;   // Diagramm entfaellt, Text bleibt
+    }
+}
+
 am_page_start([
     'slug'        => 'fehlersuche',
     'title'       => 'Fehlersuche an einer Feinstaub-Messstation – ein Lernprojekt',
@@ -319,6 +337,74 @@ am_page_start([
 
   <p><strong>Gelernt:</strong> Bevor man an der eigenen Station schraubt, lohnt
   der Blick, ob das Problem überhaupt dort liegt.</p>
+
+  <h3 id="luftfeuchte">Noch offen: Luftfeuchte hängt bei 100 % fest</h3>
+
+  <p>Seit dem 26. November misst die Station wieder draußen. Bis Anfang
+  Dezember zeigte der Feuchtesensor Werte zwischen etwa 55 und 97 Prozent –
+  für einen Berliner Winter normal. Ab dem 7. Dezember kletterte er auf 99 bis
+  100 Prozent, und am 9. Dezember blieb er den ganzen Tag bei 100 Prozent.</p>
+
+  <?= am_case([
+      'Warum wichtig' => 'Die Luftfeuchte entscheidet mit, ob wir den Feinstaubwerten trauen: Über 85 Prozent quellen Wassertröpfchen auf, und der Feinstaubsensor misst zu viel. Zeigt der Feuchtesensor falsch, stimmt auch diese Warnung nicht.',
+      'Vermutung'     => 'Am Sensor hat sich Wasser niedergeschlagen. Ein nasser Feuchtesensor meldet 100 Prozent, auch wenn die Luft längst trockener ist. Bei Sensoren dieser Bauart im Freien ist das ein bekanntes Problem.',
+      'Gegenvermutung'=> 'Es war wirklich so feucht. Im Dezember sind 95 bis 100 Prozent in Berlin nachts und bei Nebel ganz normal. Ein hoher Wert allein beweist also noch keinen Fehler.',
+      'Vorgehen'      => '<ol>'
+          . '<li>Am 8. Dezember das Rohr unter dem Sensor aufgeschnitten, damit sich dort keine Feuchtigkeit staut.</li>'
+          . '<li>Mit einem Wettermodell verglichen: Laut Modell sank die Luftfeuchte am 8. Dezember nachmittags auf etwa 75 Prozent – unser Sensor blieb über 85 Prozent.</li>'
+          . '<li>Nachbarstationen von Sensor.Community gesucht. Überraschung: Viele Feuchtesensoren in der Umgebung zeigen dauerhaft 99,9 oder 100 Prozent, auch die erste Station, die wir als Vergleich nehmen wollten. Sie haben offenbar dasselbe Problem.</li>'
+          . '<li>Zwei Stationen gefunden, deren Werte steigen und fallen wie das Wetter. Sie laufen jetzt im Diagramm unten mit.</li>'
+          . '</ol>',
+      'Nächster Schritt' => 'Einige Tage beobachten. Fällt unser Wert bei trockenerem Wetter zusammen mit den Nachbarn, misst der Sensor richtig. Bleibt er bei 100 Prozent, trocknen wir ihn drinnen. Ändert sich auch dann nichts, wird er ausgetauscht.',
+      'Gelernt'       => 'Ein Vergleichswert hilft nur, wenn er selbst stimmt. Auch die Nachbarstation muss man erst prüfen.',
+  ]) ?>
+
+<?php if ($rhCompare): ?>
+  <figure>
+    <div class="chartbox" style="height:340px"><canvas id="rhCompare"></canvas></div>
+    <figcaption>Luftfeuchte unserer Station im Vergleich mit zwei Nachbarstationen
+    von <a href="https://sensor.community/">Sensor.Community</a>, Stundenmittel.
+    Die Kurven laufen automatisch weiter. Sensoren verschiedener Bauart und an
+    verschiedenen Orten liegen auch im Normalbetrieb einige Prozent auseinander –
+    entscheidend ist, ob sie gemeinsam steigen und fallen.</figcaption>
+  </figure>
+  <script defer src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/chartjs-adapter-date-fns@3.0.0/dist/chartjs-adapter-date-fns.bundle.min.js"></script>
+  <script>
+  document.addEventListener('DOMContentLoaded', function () {
+    var el = document.getElementById('rhCompare');
+    if (!el || !window.Chart) return;
+    var css = getComputedStyle(document.documentElement);
+    var v = function (n) { return css.getPropertyValue(n).trim(); };
+    var sets = <?= json_encode($rhCompare, JSON_UNESCAPED_UNICODE) ?>;
+    var colors = ['#1f6feb', '#2f9e44', '#7048e8', '#e8590c'];
+    new Chart(el.getContext('2d'), {
+      type: 'line',
+      data: { datasets: sets.map(function (s, i) {
+        return { label: s.label, data: s.data, borderColor: colors[i % colors.length],
+                 backgroundColor: colors[i % colors.length], borderWidth: i === 0 ? 2.5 : 1.5,
+                 borderDash: i === 0 ? [] : [5, 3], pointRadius: 0, tension: 0.25, spanGaps: false };
+      }) },
+      options: {
+        responsive: true, maintainAspectRatio: false, animation: false, parsing: false,
+        interaction: { mode: 'nearest', axis: 'x', intersect: false },
+        scales: {
+          x: { type: 'time', time: { tooltipFormat: 'dd.MM.yyyy HH:mm' },
+               grid: { color: v('--line') }, ticks: { color: v('--muted'), maxRotation: 0, autoSkipPadding: 20 } },
+          y: { min: 40, max: 102, title: { display: true, text: '% rel. Feuchte', color: v('--muted') },
+               grid: { color: v('--line') }, ticks: { color: v('--muted') } }
+        },
+        plugins: {
+          legend: { labels: { color: v('--muted'), boxWidth: 12 } },
+          tooltip: { callbacks: { label: function (c) {
+            return c.dataset.label + ': ' + (c.parsed.y == null ? '–' : c.parsed.y.toFixed(1) + ' %');
+          } } }
+        }
+      }
+    });
+  });
+  </script>
+<?php endif; ?>
 
   <h3 id="bme280">Noch offen: springende Temperaturen</h3>
 

@@ -137,6 +137,11 @@ für die Zeit vor dem Monitor und für Lücken, in denen nur die Live-API
 gestört war. Er arbeitet tageweise, merkt sich den Stand in der Tabelle
 `archive_days` und setzt abgebrochene Läufe fort.
 
+Auch die Vergleichsstationen (`reference_climate` in `config.php`, Tabelle
+`ref_climate`) werden so nachgetragen – als Art `ref:<Sensor-ID>`. Ihre
+Luftfeuchte erscheint auf der Seite Fehlersuche im Abschnitt
+„Luftfeuchte hängt bei 100 % fest“ neben der eigenen.
+
 Einmalig im Browser, lädt sich selbst neu, bis alles erledigt ist:
 
 ```

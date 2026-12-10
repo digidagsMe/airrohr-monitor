@@ -73,6 +73,16 @@ function am_db(): PDO
         pressure REAL
     )');
 
+    // Luftfeuchte und Temperatur fremder Nachbarstationen als Vergleich
+    // fuer den eigenen BME280 (siehe am_ref_sensors()).
+    $pdo->exec('CREATE TABLE IF NOT EXISTS ref_climate (
+        sensor_id INTEGER NOT NULL,
+        ts        INTEGER NOT NULL,
+        temp      REAL,
+        humidity  REAL,
+        PRIMARY KEY (sensor_id, ts)
+    )');
+
     // Protokoll des Archiv-Imports (import_archive.php): welcher Tag
     // wurde fuer welchen Sensor schon aus archive.sensor.community geholt?
     // status: ok = Datei gelesen, empty = keine Datei (Sensor schwieg),
@@ -353,6 +363,16 @@ function am_collect(bool $force = false): array
         }
     }
 
+    // Vergleichsstationen: ebenfalls in einem eigenen try-Block
+    $reference = null;
+    if (am_ref_sensors()) {
+        try {
+            $reference = am_collect_reference();
+        } catch (Throwable $e) {
+            $reference = ['ok' => false, 'note' => $e->getMessage()];
+        }
+    }
+
     am_cleanup();
 
     return [
@@ -362,7 +382,114 @@ function am_collect(bool $force = false): array
         'new_rows'  => $new,
         'note'      => $note,
         'climate'   => $climate,
+        'reference' => $reference,
     ];
+}
+
+/**
+ * Fremde Nachbarstationen, deren Luftfeuchte als Vergleich mitlaeuft.
+ *
+ * In config.php unter 'reference_climate' ueberschreibbar; eine leere
+ * Liste schaltet den Vergleich ab. Ohne Eintrag gelten die Vorgaben unten.
+ *
+ * @return array<int, array{id:int, type:string, label:string, start:string}>
+ */
+function am_ref_sensors(): array
+{
+    $list = am_config()['reference_climate'] ?? [
+        ['id' => 101656, 'type' => 'bme280', 'label' => 'Nachbarstation 101656 (BME280)', 'start' => '2026-11-26'],
+        ['id' => 80978,  'type' => 'htu21d', 'label' => 'Nachbarstation 80978 (HTU21D)',  'start' => '2026-11-26'],
+    ];
+    $out = [];
+    foreach ((array) $list as $s) {
+        $id = (int) ($s['id'] ?? 0);
+        if ($id <= 0) {
+            continue;
+        }
+        $out[] = [
+            'id'    => $id,
+            'type'  => strtolower((string) ($s['type'] ?? 'bme280')),
+            'label' => (string) ($s['label'] ?? ('Sensor ' . $id)),
+            'start' => (string) ($s['start'] ?? gmdate('Y-m-d')),
+        ];
+    }
+    return $out;
+}
+
+/**
+ * Fragt die Vergleichsstationen ab und speichert Temperatur und Luftfeuchte.
+ * Ein Fehler bei einer Station haelt die anderen nicht auf.
+ */
+function am_collect_reference(): array
+{
+    $ins = am_db()->prepare(
+        'INSERT OR IGNORE INTO ref_climate (sensor_id, ts, temp, humidity) VALUES (?, ?, ?, ?)'
+    );
+    $report = [];
+
+    foreach (am_ref_sensors() as $s) {
+        $id  = $s['id'];
+        $res = am_http_get(sprintf('https://data.sensor.community/airrohr/v1/sensor/%d/', $id), 10);
+        if ($res['body'] === null || ($res['code'] !== 0 && $res['code'] !== 200)) {
+            $report[$id] = 'Abruf fehlgeschlagen: ' . ($res['error'] ?? ('HTTP ' . $res['code']));
+            continue;
+        }
+        $data = json_decode($res['body'], true);
+        if (!is_array($data)) {
+            $report[$id] = 'Antwort ist kein gueltiges JSON';
+            continue;
+        }
+
+        $new = 0;
+        foreach ($data as $entry) {
+            if (!isset($entry['timestamp'], $entry['sensordatavalues'])
+                || (int) ($entry['sensor']['id'] ?? $id) !== $id) {
+                continue;
+            }
+            try {
+                $ts = (new DateTimeImmutable($entry['timestamp'], new DateTimeZone('UTC')))->getTimestamp();
+            } catch (Exception $e) {
+                continue;
+            }
+            $t = $h = null;
+            foreach ($entry['sensordatavalues'] as $v) {
+                if (($v['value_type'] ?? '') === 'temperature') {
+                    $t = (float) $v['value'];
+                } elseif (($v['value_type'] ?? '') === 'humidity') {
+                    $h = (float) $v['value'];
+                }
+            }
+            if ($t === null && $h === null) {
+                continue;
+            }
+            $ins->execute([$id, $ts, $t, $h]);
+            $new += $ins->rowCount();
+        }
+        $report[$id] = $new . ' neu';
+    }
+
+    return ['ok' => true, 'sensors' => $report];
+}
+
+/**
+ * Luftfeuchte einer Vergleichsstation ab $from, optional verdichtet.
+ *
+ * @return array<int, array{0:int, 1:?float}> [ts, humidity]
+ */
+function am_ref_series(int $sensorId, int $from, int $bucket = 0): array
+{
+    $sql = $bucket > 0
+        ? 'SELECT MIN(ts) AS ts, AVG(humidity) AS humidity FROM ref_climate
+            WHERE sensor_id = ? AND ts >= ? GROUP BY ts / ' . (int) $bucket . ' ORDER BY ts ASC'
+        : 'SELECT ts, humidity FROM ref_climate WHERE sensor_id = ? AND ts >= ? ORDER BY ts ASC';
+    $st = am_db()->prepare($sql);
+    $st->execute([$sensorId, $from]);
+
+    $out = [];
+    while ($r = $st->fetch()) {
+        $out[] = [(int) $r['ts'], $r['humidity'] === null ? null : round((float) $r['humidity'], 1)];
+    }
+    return $out;
 }
 
 /**
@@ -552,6 +679,7 @@ function am_cleanup(): void
     $db  = am_db();
     $db->prepare('DELETE FROM measurements WHERE ts < ?')->execute([$cut]);
     $db->prepare('DELETE FROM climate WHERE ts < ?')->execute([$cut]);
+    $db->prepare('DELETE FROM ref_climate WHERE ts < ?')->execute([$cut]);
     $db->prepare('DELETE FROM polls WHERE ts < ?')->execute([$cut]);
 }
 

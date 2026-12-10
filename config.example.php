@@ -58,6 +58,17 @@ return [
     // Solche Zeitraeume werden im Diagramm blau hinterlegt.
     'humidity_flag_threshold' => 85,
 
+    // Vergleichsstationen: fremde Sensoren aus der Nachbarschaft, deren
+    // Luftfeuchte auf der Seite Fehlersuche neben der eigenen mitlaeuft.
+    // Sensor-ID (nicht Node-ID), Dateityp im Archiv (bme280, htu21d,
+    // sht31, dht22 ...), Beschriftung und erster Tag fuer den Archiv-Import.
+    // Fehlt der Eintrag, gelten die beiden Stationen unten; [] schaltet
+    // den Vergleich ab.
+    'reference_climate' => [
+        ['id' => 101656, 'type' => 'bme280', 'label' => 'Nachbarstation 101656 (BME280)', 'start' => '2026-11-26'],
+        ['id' => 80978,  'type' => 'htu21d', 'label' => 'Nachbarstation 80978 (HTU21D)',  'start' => '2026-11-26'],
+    ],
+
     // ---------------------------------------------------------------
     // Archiv-Import (import_archive.php)
     // ---------------------------------------------------------------

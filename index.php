@@ -319,7 +319,7 @@ am_page_start([
     <span><i style="background:rgba(217,72,15,.28)"></i>Station lieferte keine Daten</span>
     <span><i style="background:rgba(232,161,58,.32)"></i>Sensor.Community gestört</span>
     <span><i style="background:rgba(120,120,120,.28)"></i>Monitor lief nicht (unklar)</span>
-    <span><i style="background:repeating-linear-gradient(135deg,rgba(150,150,150,.45) 0 2px,transparent 2px 5px)"></i>Messwerte ungültig – <a href="fehlersuche.php">warum?</a></span>
+    <span><i style="background:repeating-linear-gradient(135deg,rgba(150,150,150,.45) 0 2px,transparent 2px 5px)"></i>Messwerte ungültig – <a href="<?= h(am_link('fehlersuche', 'falsche-werte')) ?>">warum?</a></span>
 <?php if (am_has_climate()): ?>
     <span><i style="background:rgba(31,111,235,.18)"></i>hohe Luftfeuchte – Werte zu hoch</span>
 <?php endif; ?>
