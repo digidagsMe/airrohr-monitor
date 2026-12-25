@@ -178,6 +178,10 @@ function am_page_start(array $p): void
 <body>
 <div class="wrap">
 
+<a class="logo" href="<?= h($home !== '' ? $home : 'https://digidags.me/') ?>">
+  <?php /* Logo der Hauptseite: liegt im Grav-Theme auf demselben Webspace */ ?>
+  <img src="/user/themes/x-corporation/img/logo1.png" alt="DIGIdags – zur Startseite" width="185" height="98">
+</a>
 <div class="site">
   <a class="brand" href="./"><?= h($cfg['public_heading'] ?? 'Feinstaub-Messstation') ?></a>
   <nav aria-label="Hauptnavigation">

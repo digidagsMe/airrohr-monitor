@@ -88,6 +88,8 @@ label.toggle input { accent-color:var(--hum); cursor:pointer; }
 .card .hint { margin-top:10px; }
 
 /* ---- Seitenkopf und Navigation (alle Seiten) ---------------------- */
+.logo { display:inline-block; margin:0 0 12px; line-height:0; }
+.logo img { display:block; width:113px; height:auto; }
 .site { display:flex; flex-wrap:wrap; align-items:baseline; gap:6px 18px;
         padding-bottom:12px; margin-bottom:18px; border-bottom:1px solid var(--line); }
 .site .brand { font-weight:650; color:var(--ink); text-decoration:none; font-size:15px; }
