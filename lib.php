@@ -791,6 +791,7 @@ function am_phases(bool $includeDrafts = false): array
             'text'   => (string) ($p['text'] ?? ''),
             'anchor' => (string) ($p['anchor'] ?? ''),
             'draft'  => !empty($p['draft']),
+            'chart'  => (bool) ($p['chart'] ?? true),
             'fromStr' => (string) $p['from'],
             'toStr'   => isset($p['to']) ? (string) $p['to'] : '',
         ];

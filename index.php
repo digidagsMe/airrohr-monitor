@@ -71,7 +71,7 @@ if (($_GET['api'] ?? '') === 'series') {
             'phases'   => array_map(static fn ($p) => [
                 'from' => $p['from'], 'to' => $p['to'], 'type' => $p['type'],
                 'label' => $p['label'], 'text' => $p['text'],
-            ], am_phases()),
+            ], array_values(array_filter(am_phases(), static fn ($p) => $p['chart']))),
             'stats'    => am_outage_stats($from, $outages, $series),
             'window'   => ['from' => $winFrom, 'to' => $winTo],
             'limits'   => $cfg['limits'],

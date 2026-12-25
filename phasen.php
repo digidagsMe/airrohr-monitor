@@ -17,6 +17,7 @@
  *   label  kurze Beschriftung im Diagramm (wenige Wörter)
  *   text   ein bis zwei Sätze für die Zeitleiste auf der Seite Fehlersuche
  *   anchor Sprungmarke auf der Seite Fehlersuche (optional)
+ *   chart  false = nur in der Zeitleiste, nicht im Diagramm (optional)
  *
  * Einträge mit 'draft' => true sind noch nicht bestätigt und werden
  * nirgends angezeigt.
@@ -146,5 +147,6 @@ return [
         'label'  => 'Aussetzer',
         'text'   => 'Der dritte Ausfall in fünf Tagen, diesmal gut acht Stunden. Danach sendet die Station wieder. Die Ursache ist noch offen.',
         'anchor' => 'aussetzer',
+        'chart'  => false,   // das Diagramm beschriftet die Luecke selbst
     ],
 ];
