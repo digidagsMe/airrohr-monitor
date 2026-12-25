@@ -316,8 +316,8 @@ am_page_start([
     <span><i style="background:var(--pm25)"></i>PM2.5</span>
     <span><i style="background:var(--pm10)"></i>PM10</span>
     <span><i style="background:repeating-linear-gradient(90deg,var(--pm25) 0 5px,transparent 5px 8px);height:3px;vertical-align:3px"></i>WHO-Richtwerte (Tagesmittel) – <a href="<?= h(am_link('feinstaub', 'grenzwerte')) ?>">mehr</a></span>
-    <span><i style="background:rgba(217,72,15,.28)"></i>Station lieferte keine Daten</span>
-    <span><i style="background:rgba(232,161,58,.32)"></i>Sensor.Community gestört</span>
+    <span><i style="background:rgba(217,72,15,.28)"></i>Station sendet nicht</span>
+    <span><i style="background:rgba(232,161,58,.32)"></i>Sensor.Community nicht erreichbar</span>
     <span><i style="background:rgba(120,120,120,.28)"></i>Monitor lief nicht (unklar)</span>
     <span><i style="background:repeating-linear-gradient(135deg,rgba(150,150,150,.45) 0 2px,transparent 2px 5px)"></i>Messwerte ungültig – <a href="<?= h(am_link('fehlersuche', 'falsche-werte')) ?>">warum?</a></span>
 <?php if (am_has_climate()): ?>
@@ -489,8 +489,8 @@ am_page_start([
     monitor: 'rgba(120,120,120,0.22)'   // Monitor lief nicht
   };
   var OUTAGE_LABELS = {
-    sensor:  'Station lieferte nicht',
-    source:  'Sensor.Community gestört',
+    sensor:  'Station sendet nicht',
+    source:  'Sensor.Community nicht erreichbar',
     monitor: 'Monitor lief nicht'
   };
 
@@ -502,6 +502,38 @@ am_page_start([
       fillBands(c, outages, function (o) {
         return OUTAGE_COLORS[o.type] || OUTAGE_COLORS.sensor;
       });
+    },
+    // Ursache direkt in die Lücke schreiben: waagrecht, wenn sie breit
+    // genug ist, sonst senkrecht. Sehr schmale Lücken bleiben ohne Text,
+    // beim Hineinzoomen erscheint er.
+    afterDatasetsDraw: function (c) {
+      var x = c.scales.x, area = c.chartArea, ctx = c.ctx;
+      if (!x || !area) return;
+      ctx.save();
+      ctx.font = '11px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.lineJoin = 'round';
+      ctx.lineWidth = 3;
+      ctx.strokeStyle = v('--card');
+      ctx.fillStyle = v('--ink');
+      outages.forEach(function (o) {
+        var x1 = Math.max(x.getPixelForValue(o.from * 1000), area.left);
+        var x2 = Math.min(x.getPixelForValue(o.to * 1000), area.right);
+        var width = x2 - x1;
+        if (width < 14) return;
+        var text = OUTAGE_LABELS[o.type] || OUTAGE_LABELS.sensor;
+        var len = ctx.measureText(text).width;
+        var flat = len + 8 <= width;
+        if (!flat && len + 8 > area.bottom - area.top) return;
+        ctx.save();
+        ctx.translate((x1 + x2) / 2, (area.top + area.bottom) / 2);
+        if (!flat) ctx.rotate(-Math.PI / 2);
+        ctx.strokeText(text, 0, 0);
+        ctx.fillText(text, 0, 0);
+        ctx.restore();
+      });
+      ctx.restore();
     }
   };
 

@@ -329,8 +329,8 @@ am_page_start([
 
   <p>Seitdem unterscheidet die Website drei Arten von Lücken:</p>
   <ul>
-    <li><strong>Station lieferte keine Daten</strong> – der Fehler liegt bei uns.</li>
-    <li><strong>Sensor.Community gestört</strong> – der Fehler liegt woanders, die
+    <li><strong>Station sendet nicht</strong> – der Fehler liegt bei uns.</li>
+    <li><strong>Sensor.Community nicht erreichbar</strong> – der Fehler liegt woanders, die
     Messwerte lassen sich später oft aus dem Archiv nachtragen.</li>
     <li><strong>Website hat nicht abgefragt</strong> – ob die Station lief, ist unklar.</li>
   </ul>
