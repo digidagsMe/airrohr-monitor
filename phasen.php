@@ -139,4 +139,12 @@ return [
         'text'   => 'Für einige Stunden steigen die Werte auf bis zu 390 µg/m³ PM10. Vermutlich misst der Sensor Teilchen von den Arbeiten am Gehäuse, nicht die Luft im Raum.',
         'anchor' => 'ausfall-herbst',
     ],
+    [
+        'from'   => '2026-12-25 03:03',
+        'to'     => '2026-12-25 11:14',
+        'type'   => 'outage',
+        'label'  => 'Aussetzer',
+        'text'   => 'Der dritte Ausfall in fünf Tagen, diesmal gut acht Stunden. Danach sendet die Station wieder. Die Ursache ist noch offen.',
+        'anchor' => 'aussetzer',
+    ],
 ];

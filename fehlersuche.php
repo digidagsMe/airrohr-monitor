@@ -338,6 +338,29 @@ am_page_start([
   <p><strong>Gelernt:</strong> Bevor man an der eigenen Station schraubt, lohnt
   der Blick, ob das Problem überhaupt dort liegt.</p>
 
+  <h3 id="aussetzer">Noch offen: Die Station setzt aus und kommt wieder</h3>
+
+  <p>Kurz vor Weihnachten 2026 fiel die Station innerhalb von fünf Tagen
+  dreimal aus, jedes Mal länger: am 21. Dezember gut eine Stunde (11:07 bis
+  12:13 Uhr), am 24. Dezember rund dreieinhalb Stunden (08:14 bis 11:43 Uhr)
+  und am 25. Dezember gut acht Stunden (03:03 bis 11:14 Uhr). Danach kamen
+  wieder Messwerte, am 25. Dezember ohne dass wir an der Station waren.</p>
+
+  <?= am_case([
+      'Symptom'       => 'Stundenlang keine Messwerte, dann sendet die Station plötzlich weiter.',
+      'Schon geprüft' => '<ol>'
+          . '<li>Sensor.Community war am 25. Dezember erreichbar, hatte aber keine neuen Werte von uns. Die Lücke entstand also vorher auf dem Weg der Daten.</li>'
+          . '<li>Der Mobilfunkanbieter zeigte die SIM-Karte während des Ausfalls als „online“ an, mit genügend Datenvolumen und ohne neue Verbindungsereignisse.</li>'
+          . '</ol>',
+      'Warum das nicht reicht' => 'Station und Router hängen am selben Netzteil, aber nur der Router hat einen Akku. Er hält laut Hersteller bis zu 10 Stunden. Fällt der Strom aus, kann der Router also weiterlaufen, während der Sensor längst aus ist. Von außen sieht beides gleich aus.',
+      'Vermutung 1'   => 'Der Strom war zeitweise weg: Steckdose, Netzteil, Kabel oder ein Wackelkontakt. Kälte und Feuchte könnten dabei mitspielen.',
+      'Vermutung 2'   => 'Der Sensor lief weiter, hatte aber keine Verbindung zum WLAN des Routers.',
+      'Vermutung 3'   => 'Der Mikrocontroller ist abgestürzt und hat sich später neu gestartet.',
+      'Nächster Schritt' => 'Der Mikrocontroller zählt mit, wie lange er schon läuft, und merkt sich den Grund für den letzten Neustart. Beim nächsten Besuch lesen wir das ab, bevor wir etwas ausstecken – sonst ist die Spur weg. Lief er durch, war es die Verbindung. Hat er am 25. Dezember neu gestartet, war es der Strom oder ein Absturz.',
+      'Geplant'       => 'Die Station soll nach jedem Neustart oder WLAN-Abbruch selbst melden, was passiert ist. Dann müssen wir nicht mehr raten.',
+      'Gelernt'       => '„Keine Daten“ sagt nur, dass etwas fehlt, aber nicht warum. Ein Gerät, das aus der Ferne arbeitet, sollte auch über sich selbst Auskunft geben.',
+  ]) ?>
+
   <h3 id="luftfeuchte">Noch offen: Luftfeuchte hängt bei 100 % fest</h3>
 
   <p>Seit dem 26. November misst die Station wieder draußen. Bis Anfang
